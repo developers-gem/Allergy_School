@@ -1,0 +1,47 @@
+{
+  "name": "@allergy-school/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=../.env src/server.js",
+    "start": "node src/server.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p jsconfig.json --noEmit",
+    "build": "node scripts/build-openapi.js",
+    "seed:dev": "node --env-file-if-exists=../.env scripts/seed-dev.js",
+    "create-super-admin": "node --env-file-if-exists=../.env scripts/create-super-admin.js"
+  },
+  "dependencies": {
+    "@asteasolutions/zod-to-openapi": "^7.3.4",
+    "argon2": "^0.45.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.1",
+    "jose": "^6.3.1",
+    "mongoose": "^8.24.13",
+    "nodemailer": "^10.6.4",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^3.25.76",
+    "@allergy-school/shared": "0.1.0"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.10",
+    "supertest": "^7.1.4",
+    "mongodb-memory-server": "^10.2.3",
+    "typescript": "^5.8.3",
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.16.5",
+    "@types/cors": "^2.8.19",
+    "@types/cookie-parser": "^1.4.9",
+    "@types/nodemailer": "^7.0.2",
+    "@types/supertest": "^6.0.3",
+    "@types/swagger-ui-express": "^4.1.8"
+  }
+}

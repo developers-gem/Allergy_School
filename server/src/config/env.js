@@ -1,0 +1,89 @@
+// @ts-check
+import { z } from 'zod';
+
+const bool = z
+  .enum(['true', 'false', '1', '0', ''])
+  .optional()
+  .transform((v) => v === 'true' || v === '1');
+const int = (def) => z.coerce.number().int().positive().default(def);
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: int(4000),
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
+  WEB_APP_URL: z.string().url().default('http://localhost:5173'),
+  CORS_ORIGINS: z.string().default('http://localhost:5173'),
+  MONGODB_URI: z
+    .string()
+    .min(1)
+    .default('mongodb://localhost:27017/allergy_school?replicaSet=rs0&directConnection=true'),
+  JWT_PRIVATE_KEY: z.string().optional().default(''),
+  JWT_PUBLIC_KEY: z.string().optional().default(''),
+  JWT_KEY_ID: z.string().min(1).default('dev-1'),
+  JWT_ISSUER: z.string().min(1).default('allergy-school'),
+  JWT_AUDIENCE: z.string().min(1).default('allergy-school-api'),
+  ACCESS_TOKEN_TTL_SECONDS: int(900),
+  REFRESH_TOKEN_IDLE_DAYS: int(30),
+  REFRESH_TOKEN_ABSOLUTE_DAYS: int(90),
+  COOKIE_SECURE: bool,
+  ALLOW_OPEN_REGISTRATION: bool,
+  LOGIN_MAX_FAILURES: int(5),
+  LOGIN_LOCK_MINUTES: int(15),
+  INVITATION_TTL_DAYS: int(7),
+  RATE_LIMIT_AUTH_PER_MIN: int(10),
+  RATE_LIMIT_GENERAL_PER_MIN: int(300),
+  MAIL_FROM: z.string().default('Allergy School <no-reply@allergyschool.local>'),
+  SMTP_HOST: z.string().default('localhost'),
+  SMTP_PORT: int(1025),
+  SMTP_USER: z.string().optional().default(''),
+  SMTP_PASSWORD: z.string().optional().default(''),
+  SMTP_SECURE: bool,
+  ENABLE_API_DOCS: z.enum(['true', 'false', '']).optional(),
+  SEED_PASSWORD: z.string().optional().default(''),
+});
+
+/** @typedef {z.infer<typeof schema> & { isProduction: boolean, isTest: boolean, corsOrigins: string[], apiDocsEnabled: boolean }} Env */
+
+/**
+ * Parse and validate process.env. Fails fast at boot with the names (never values) of invalid variables.
+ * @param {Record<string, string | undefined>} source
+ * @returns {Env}
+ */
+export function loadEnv(source = process.env) {
+  const parsed = schema.safeParse(source);
+  if (!parsed.success) {
+    const names = parsed.error.issues.map((i) => i.path.join('.')).join(', ');
+    throw new Error(`Invalid environment configuration: ${names}`);
+  }
+  const env = parsed.data;
+  const isProduction = env.NODE_ENV === 'production';
+  if (isProduction) {
+    const missing = [];
+    if (!env.JWT_PRIVATE_KEY || !env.JWT_PUBLIC_KEY) missing.push('JWT_PRIVATE_KEY/JWT_PUBLIC_KEY');
+    if (!env.COOKIE_SECURE) missing.push('COOKIE_SECURE=true');
+    if (missing.length) throw new Error(`Production configuration incomplete: ${missing.join(', ')}`);
+  }
+  return {
+    ...env,
+    isProduction,
+    isTest: env.NODE_ENV === 'test',
+    corsOrigins: env.CORS_ORIGINS.split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+    apiDocsEnabled: env.ENABLE_API_DOCS ? env.ENABLE_API_DOCS === 'true' : !isProduction,
+  };
+}
+
+/** @type {Env | undefined} */
+let cached;
+/** @returns {Env} */
+export function env() {
+  if (!cached) cached = loadEnv();
+  return cached;
+}
+/** Test helper: re-read process.env. */
+export function resetEnvCache() {
+  cached = undefined;
+}

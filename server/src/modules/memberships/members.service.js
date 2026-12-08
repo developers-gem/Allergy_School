@@ -1,0 +1,131 @@
+// @ts-check
+import { withTransaction } from '../../db/connection.js';
+import { ApiError, errors } from '../../utils/api-error.js';
+import { containsRegex, pageMeta } from '../../utils/pagination.js';
+import { recordAudit } from '../audit/audit.service.js';
+import { User } from '../users/user.model.js';
+import { assertAdminRemains, assertValidRoles } from '../roles/roles.service.js';
+import { SchoolMembership } from './membership.model.js';
+
+/** @param {any} m @param {any} [u] */
+export function memberView(m, u) {
+  return {
+    id: String(m._id),
+    userId: String(m.userId),
+    email: u?.email ?? null,
+    firstName: u?.name?.first ?? '',
+    lastName: u?.name?.last ?? '',
+    roles: m.roles,
+    status: m.status,
+    title: m.title,
+    departmentId: m.departmentId ? String(m.departmentId) : null,
+    assignedClassroomIds: (m.assignedClassroomIds ?? []).map(String),
+    assignedGroupIds: (m.assignedGroupIds ?? []).map(String),
+    permissionOverrides: m.permissionOverrides ?? { grant: [], deny: [] },
+    createdAt: m.createdAt,
+    deactivatedAt: m.deactivatedAt ?? null,
+  };
+}
+
+export async function listMembers(schoolId, q) {
+  /** @type {Record<string, any>} */
+  const filter = { schoolId };
+  if (q.status) filter.status = q.status;
+  if (q.role) filter.roles = q.role;
+  if (q.q) {
+    const rx = containsRegex(q.q);
+    const users = await User.find(
+      { $or: [{ email: rx }, { 'name.first': rx }, { 'name.last': rx }] },
+      { _id: 1 },
+    )
+      .limit(500)
+      .lean();
+    filter.userId = { $in: users.map((u) => u._id) };
+  }
+  const [items, total] = await Promise.all([
+    SchoolMembership.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((q.page - 1) * q.limit)
+      .limit(q.limit)
+      .lean(),
+    SchoolMembership.countDocuments(filter),
+  ]);
+  const users = await User.find({ _id: { $in: items.map((m) => m.userId) } }).lean();
+  const byId = new Map(users.map((u) => [String(u._id), u]));
+  return { items: items.map((m) => memberView(m, byId.get(String(m.userId)))), meta: pageMeta(q, total) };
+}
+
+export async function getMember(schoolId, membershipId) {
+  const m = await SchoolMembership.findOne({ schoolId, _id: membershipId }).lean();
+  if (!m) throw errors.notFound('Member not found.');
+  return memberView(m, await User.findById(m.userId).lean());
+}
+
+/**
+ * @param {{ schoolId: string, membershipId: string, patch: any, actor: { userId: string, permissions: Set<string>, req: any } }} p
+ */
+export async function updateMember({ schoolId, membershipId, patch, actor }) {
+  if (patch.permissionOverrides && !actor.permissions.has('role.manage')) {
+    throw errors.forbidden('Changing permission overrides requires the role.manage permission.');
+  }
+  const view = await withTransaction(async (session) => {
+    const m = await SchoolMembership.findOne({ schoolId, _id: membershipId }, null, { session });
+    if (!m) throw errors.notFound('Member not found.');
+    if (patch.roles) {
+      const roles = await assertValidRoles(schoolId, patch.roles, session);
+      const losingAdmin = m.roles.includes('school_admin') && !roles.includes('school_admin');
+      if (losingAdmin && String(m.userId) === actor.userId) {
+        throw new ApiError(409, 'SELF_DEMOTION', 'You cannot remove your own administrator role.');
+      }
+      if (losingAdmin) await assertAdminRemains(schoolId, m._id, session);
+      patch = { ...patch, roles };
+    }
+    m.set({ ...patch, updatedBy: actor.userId });
+    const changes = m.modifiedPaths({ includeChildren: false }).filter((p) => p !== 'updatedBy');
+    await m.save({ session });
+    if (changes.length) {
+      await recordAudit({
+        action: 'member.updated',
+        schoolId,
+        actorId: actor.userId,
+        entity: { type: 'SchoolMembership', id: m._id },
+        changes,
+        metadata: patch.roles ? { roles: m.roles } : {},
+        req: actor.req,
+        session,
+      });
+    }
+    return m.toObject();
+  });
+  return memberView(view, await User.findById(view.userId).lean());
+}
+
+export async function setMemberStatus({ schoolId, membershipId, active, actor }) {
+  const view = await withTransaction(async (session) => {
+    const m = await SchoolMembership.findOne({ schoolId, _id: membershipId }, null, { session });
+    if (!m) throw errors.notFound('Member not found.');
+    if (!active) {
+      if (String(m.userId) === actor.userId)
+        throw new ApiError(409, 'SELF_DEACTIVATION', 'You cannot deactivate your own membership.');
+      if (m.roles.includes('school_admin') && m.status === 'active')
+        await assertAdminRemains(schoolId, m._id, session);
+      m.set({ status: 'deactivated', deactivatedAt: new Date(), updatedBy: actor.userId });
+    } else {
+      if (m.status === 'invited')
+        throw new ApiError(409, 'INVITATION_PENDING', 'This person has not accepted their invitation yet.');
+      m.set({ status: 'active', deactivatedAt: null, updatedBy: actor.userId });
+    }
+    await m.save({ session });
+    await recordAudit({
+      action: active ? 'member.reactivated' : 'member.deactivated',
+      schoolId,
+      actorId: actor.userId,
+      entity: { type: 'SchoolMembership', id: m._id },
+      changes: ['status'],
+      req: actor.req,
+      session,
+    });
+    return m.toObject();
+  });
+  return memberView(view, await User.findById(view.userId).lean());
+}

@@ -1,0 +1,103 @@
+// @ts-check
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import { pinoHttp } from 'pino-http';
+import mongoose from 'mongoose';
+import swaggerUi from 'swagger-ui-express';
+import { env } from './config/env.js';
+import { logger } from './utils/logger.js';
+import { requestId } from './middleware/request-id.js';
+import { rejectOperatorKeys } from './middleware/reject-operator-keys.js';
+import { limiter } from './middleware/rate-limit.js';
+import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { createModuleRouter } from './http/route.js';
+import { buildOpenApiDocument } from './http/openapi.js';
+import { registerAuthRoutes } from './modules/auth/auth.routes.js';
+import { registerMeRoutes } from './modules/users/me.routes.js';
+import { registerSchoolRoutes } from './modules/schools/schools.routes.js';
+import { registerMemberRoutes } from './modules/memberships/members.routes.js';
+import { registerInvitationRoutes } from './modules/invitations/invitations.routes.js';
+import { registerRoleRoutes } from './modules/roles/roles.routes.js';
+import { registerAuditRoutes } from './modules/audit/audit.routes.js';
+import { registerPlatformRoutes } from './modules/platform/platform.routes.js';
+
+/**
+ * @param {{ authPerMinute?: number, generalPerMinute?: number }} [options]
+ */
+export function createApp(options = {}) {
+  const e = env();
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', e.TRUST_PROXY);
+
+  app.use(requestId);
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (req) => /** @type {any} */ (req).id,
+      // Bodies are never logged; headers are redacted by the logger config.
+      serializers: {
+        req: (req) => ({ id: req.id, method: req.method, url: req.url }),
+        res: (res) => ({ statusCode: res.statusCode }),
+      },
+      autoLogging: { ignore: (req) => req.url?.startsWith('/api/v1/health') ?? false },
+    }),
+  );
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: (origin, cb) => cb(null, !origin || e.corsOrigins.includes(origin)),
+      credentials: true,
+      allowedHeaders: [
+        'Authorization',
+        'Content-Type',
+        'X-Client',
+        'X-Request-Id',
+        'X-Requested-With',
+        'Idempotency-Key',
+        'If-Match',
+      ],
+      exposedHeaders: ['X-Request-Id', 'ETag'],
+    }),
+  );
+  app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
+  app.use(rejectOperatorKeys);
+  app.use('/api/v1', limiter(options.generalPerMinute ?? e.RATE_LIMIT_GENERAL_PER_MIN, 'general'));
+
+  // Health checks (no auth): liveness and readiness.
+  app.get('/api/v1/health', (_req, res) => res.json({ data: { status: 'ok' } }));
+  app.get('/api/v1/health/ready', (_req, res) => {
+    const ready = mongoose.connection.readyState === 1;
+    res.status(ready ? 200 : 503).json({ data: { status: ready ? 'ready' : 'unavailable' } });
+  });
+
+  /** @type {import('./http/route.js').RouteDef[]} */
+  const registry = [];
+  const { router, route } = createModuleRouter(registry);
+  const authLimiter = limiter(options.authPerMinute ?? e.RATE_LIMIT_AUTH_PER_MIN, 'auth');
+  registerAuthRoutes(route, { authLimiter });
+  registerMeRoutes(route);
+  registerPlatformRoutes(route);
+  registerSchoolRoutes(route);
+  registerMemberRoutes(route);
+  registerInvitationRoutes(route, { authLimiter });
+  registerRoleRoutes(route);
+  registerAuditRoutes(route);
+  app.use('/api/v1', router);
+
+  const openapi = buildOpenApiDocument(registry);
+  app.locals.routes = registry;
+  app.locals.openapi = openapi;
+  app.get('/api/v1/openapi.json', (_req, res) => res.json(openapi));
+  if (e.apiDocsEnabled) {
+    // Swagger UI needs inline scripts/styles; relax CSP for this path only.
+    app.use('/api/docs', helmet({ contentSecurityPolicy: false }), swaggerUi.serve, swaggerUi.setup(openapi));
+  }
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}
