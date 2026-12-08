@@ -1,8 +1,9 @@
 // @ts-check
 import { z } from 'zod';
-import { acceptInvitationSchema, emailSchema } from '@allergy-school/shared';
+import { acceptInvitationSchema, emailSchema, invitationStudentLinkSchema } from '@allergy-school/shared';
 import { schoolParams, paged } from '../../http/route.js';
 import { objectIdSchema } from '../../utils/object-id.js';
+import { errors } from '../../utils/api-error.js';
 import { pageMeta, paginationQuery } from '../../utils/pagination.js';
 import { verifyAccessToken } from '../auth/token.service.js';
 import { issueTokens } from '../auth/auth.service.js';
@@ -17,6 +18,7 @@ const inviteSchema = z
     email: emailSchema,
     roles: z.array(roleKey).min(1).max(6),
     title: z.string().trim().max(100).optional(),
+    studentLinks: z.array(invitationStudentLinkSchema).max(10).optional(),
   })
   .strict();
 const invitationParams = schoolParams.extend({ invitationId: objectIdSchema }).strict();
@@ -79,10 +81,16 @@ export function registerInvitationRoutes(route, { authLimiter }) {
     body: inviteSchema,
     status: 201,
     summary: 'Invite a staff member or guardian by email',
-    handler: async ({ tenant, auth, body, req }) =>
-      invitations.invitationView(
+    handler: async ({ tenant, auth, body, req }) => {
+      if (body.studentLinks?.length && !tenant.permissions.has('student.write')) {
+        throw errors.forbidden(
+          'Linking students to a family invitation requires the student.write permission.',
+        );
+      }
+      return invitations.invitationView(
         await invitations.inviteMember({ schoolId: tenant.schoolId, ...body, actorId: auth.userId, req }),
-      ),
+      );
+    },
   });
   route({
     method: 'post',

@@ -1,0 +1,104 @@
+@import 'tailwindcss';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+/* Design tokens: docs/phase-1/03-design-and-mobile.md §8.3. Self-hosted fonts, no third-party CDN. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-navy-950: #0a1628;
+  --color-navy-800: #16305a;
+  --color-navy-600: #2a4f86;
+  --color-navy-100: #e6ecf5;
+  --color-teal-700: #0f766e;
+  --color-teal-50: #ecfdf8;
+  --color-amber-700: #b45309;
+  --color-amber-50: #fff8eb;
+  --color-red-700: #b42318;
+  --color-red-50: #fef3f2;
+  --color-indigo-600: #4f46e5;
+  --color-canvas: #f4f6f9;
+  --color-surface: #ffffff;
+  --color-border: #e2e7ee;
+  --color-border-strong: #c9d2de;
+  --color-text: #0f1b2d;
+  --color-text-muted: #45556c;
+  --color-text-subtle: #66768c;
+
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --text-display: 30px;
+  --text-display--line-height: 38px;
+  --text-h1: 24px;
+  --text-h1--line-height: 32px;
+  --text-h2: 20px;
+  --text-h2--line-height: 28px;
+  --text-h3: 16px;
+  --text-h3--line-height: 24px;
+  --text-body: 15px;
+  --text-body--line-height: 24px;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 20px;
+  --text-label: 13px;
+  --text-label--line-height: 16px;
+  --text-overline: 11px;
+  --text-overline--line-height: 16px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --shadow-pop: 0 4px 12px rgba(10, 22, 40, 0.08);
+  --shadow-overlay: 0 16px 40px rgba(10, 22, 40, 0.16);
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-navy-600);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-drawer-in {
+  animation: drawer-in 220ms ease-out;
+}
+.animate-fade-in {
+  animation: fade-in 150ms ease-out;
+}

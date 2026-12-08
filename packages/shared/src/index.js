@@ -2,3 +2,4 @@
 export * from './permissions.js';
 export * from './constants.js';
 export * from './schemas/auth.js';
+export * from './schemas/students.js';

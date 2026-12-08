@@ -6,6 +6,7 @@ import { SchoolMembership } from '../memberships/membership.model.js';
 import { School } from '../schools/school.model.js';
 import { Role } from '../roles/role.model.js';
 import { User, publicUser } from './user.model.js';
+import { myChildren } from '../students/students.service.js';
 
 /** Memberships for the signed-in user across schools. Cross-tenant by design: filtered by the user's own id. */
 async function myMemberships(userId) {
@@ -67,6 +68,14 @@ export function registerMeRoutes(route) {
     tag,
     summary: 'Your active school memberships with effective permissions',
     handler: async ({ auth }) => myMemberships(auth.userId),
+  });
+  route({
+    method: 'get',
+    path: '/me/children',
+    access: 'user',
+    tag,
+    summary: 'Children linked to you as a parent or guardian, across your schools',
+    handler: async ({ auth }) => myChildren(auth.userId),
   });
   route({
     method: 'patch',

@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { studentInputSchema } from '@allergy-school/shared';
+import { compact, validate } from '../forms.js';
+import { formatDate, formatDateTime, gradeLabel, humanize, initials, personName } from '../format.js';
+import { schoolNav } from '../navigation.js';
+
+describe('format', () => {
+  it('formats in the school time zone as YYYY-MM-DD HH:mm', () => {
+    expect(formatDateTime('2026-03-01T15:30:00Z', 'America/New_York')).toBe('2026-03-01 10:30');
+    expect(formatDateTime('2026-03-01T15:30:00Z', 'UTC')).toBe('2026-03-01 15:30');
+    expect(formatDate('2026-03-01T03:00:00Z', 'America/Los_Angeles')).toBe('2026-02-28');
+  });
+  it('handles missing and invalid values', () => {
+    expect(formatDateTime(null, 'UTC')).toBe('—');
+    expect(formatDateTime('nope', 'UTC')).toBe('—');
+  });
+  it('names, initials, grades and labels', () => {
+    expect(personName({ firstName: 'Ada', lastName: 'Example' })).toBe('Ada Example');
+    expect(initials({ firstName: 'Ada', lastName: 'Example' })).toBe('AE');
+    expect(gradeLabel('K')).toMatch(/kindergarten/i);
+    expect(gradeLabel('3')).toMatch(/3/);
+    expect(humanize('foster_parent')).toBe('Foster parent');
+  });
+});
+
+describe('forms', () => {
+  it('validates with the shared schema and keys errors by path', () => {
+    const r = validate(studentInputSchema, { firstName: '', lastName: 'X', studentNumber: 'S-1' });
+    expect(r.ok).toBe(false);
+    expect(Object.keys(r.errors)).toContain('firstName');
+  });
+  it('returns parsed data when valid', () => {
+    const r = validate(studentInputSchema, { firstName: 'Ada', lastName: 'Example', studentNumber: 'S-1' });
+    expect(r.ok).toBe(true);
+    expect(r.data.enrollmentStatus).toBe('enrolled');
+  });
+  it('compact drops empty values', () => {
+    expect(compact({ a: '', b: 'x', c: undefined, d: 0 })).toEqual({ b: 'x', d: 0 });
+  });
+});
+
+describe('schoolNav', () => {
+  const labels = (nav) => nav.flatMap((s) => s.items.map((i) => i.label));
+  it('shows only what the permissions allow', () => {
+    const teacher = new Set(['student.read', 'school.read']);
+    const nav = schoolNav('/s/1', (...p) => p.every((x) => teacher.has(x)), ['teacher']);
+    expect(labels(nav)).toEqual(['Overview', 'Students', 'Classes & groups']);
+  });
+  it('shows everything to an administrator', () => {
+    const nav = schoolNav('/s/1', () => true, ['school_admin']);
+    expect(labels(nav)).toEqual(
+      expect.arrayContaining([
+        'Students',
+        'Staff',
+        'Families',
+        'Invitations',
+        'Roles & permissions',
+        'Settings',
+        'Audit log',
+      ]),
+    );
+  });
+  it('gives family-only accounts a single children page', () => {
+    const nav = schoolNav('/s/1', () => false, ['guardian']);
+    expect(labels(nav)).toEqual(['My children']);
+    expect(nav[0].items[0].to).toBe('/s/1/children');
+  });
+});

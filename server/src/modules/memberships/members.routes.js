@@ -14,6 +14,7 @@ const listQuery = z
     ...paginationQuery,
     status: z.enum(/** @type {[string, ...string[]]} */ (MEMBERSHIP_STATUSES)).optional(),
     role: roleKey.optional(),
+    kind: z.enum(['staff', 'family']).optional(),
     q: z.string().trim().min(1).max(100).optional(),
   })
   .strict();

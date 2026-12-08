@@ -42,6 +42,9 @@ const schema = z.object({
   SMTP_SECURE: bool,
   ENABLE_API_DOCS: z.enum(['true', 'false', '']).optional(),
   SEED_PASSWORD: z.string().optional().default(''),
+  /** smtp (default) or file: write each email as JSON into MAIL_FILE_DIR (development and e2e only). */
+  MAIL_TRANSPORT: z.enum(['smtp', 'file']).default('smtp'),
+  MAIL_FILE_DIR: z.string().default('var/mail'),
 });
 
 /** @typedef {z.infer<typeof schema> & { isProduction: boolean, isTest: boolean, corsOrigins: string[], apiDocsEnabled: boolean }} Env */
@@ -63,6 +66,7 @@ export function loadEnv(source = process.env) {
     const missing = [];
     if (!env.JWT_PRIVATE_KEY || !env.JWT_PUBLIC_KEY) missing.push('JWT_PRIVATE_KEY/JWT_PUBLIC_KEY');
     if (!env.COOKIE_SECURE) missing.push('COOKIE_SECURE=true');
+    if (env.MAIL_TRANSPORT !== 'smtp') missing.push('MAIL_TRANSPORT=smtp');
     if (missing.length) throw new Error(`Production configuration incomplete: ${missing.join(', ')}`);
   }
   return {

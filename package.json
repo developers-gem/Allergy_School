@@ -4,7 +4,8 @@
   "type": "module",
   "workspaces": [
     "packages/shared",
-    "server"
+    "server",
+    "web"
   ],
   "engines": {
     "node": ">=22"
@@ -17,7 +18,9 @@
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "dev:server": "npm run dev -w server",
-    "seed:dev": "npm run seed:dev -w server"
+    "seed:dev": "npm run seed:dev -w server",
+    "dev:web": "npm run dev -w web",
+    "e2e": "npm run e2e -w web"
   },
   "devDependencies": {
     "eslint": "^9.32.0",

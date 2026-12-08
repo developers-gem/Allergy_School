@@ -12,6 +12,8 @@ import { SchoolMembership } from '../memberships/membership.model.js';
 import { Role } from '../roles/role.model.js';
 import { assertValidRoles } from '../roles/roles.service.js';
 import { hashPassword } from '../auth/password.service.js';
+import { Student } from '../students/student.model.js';
+import { createGuardianLink } from '../students/students.service.js';
 import { Invitation, invitationStatus } from './invitation.model.js';
 
 const DAY_MS = 86_400_000;
@@ -25,6 +27,10 @@ export function invitationView(inv) {
     email: inv.email,
     roles: inv.roles,
     title: inv.title,
+    studentLinks: (inv.studentLinks ?? []).map((l) => ({
+      studentId: String(l.studentId),
+      relationship: l.relationship,
+    })),
     status: invitationStatus(inv),
     invitedBy: inv.invitedBy ? String(inv.invitedBy) : null,
     expiresAt: inv.expiresAt,
@@ -36,11 +42,30 @@ export function invitationView(inv) {
 /**
  * Create an invitation (inside an optional outer transaction). Returns the raw token so the caller can
  * email it after commit. Pending invitations for the same email are revoked.
- * @param {{ schoolId: any, email: string, roles: string[], title?: string, actorId: any, req: any, session?: any }} p
+ * @param {{ schoolId: any, email: string, roles: string[], title?: string, studentLinks?: { studentId: any, relationship: string }[], actorId: any, req: any, session?: any }} p
  */
 export async function createInvitation(p) {
   const opts = p.session ? { session: p.session } : {};
   const roles = await assertValidRoles(p.schoolId, p.roles, p.session);
+  const studentLinks = p.studentLinks ?? [];
+  if (studentLinks.length) {
+    if (roles.length !== 1 || roles[0] !== 'guardian') {
+      throw errors.validation([
+        {
+          location: 'body',
+          path: 'studentLinks',
+          message: 'Only family invitations can be linked to students.',
+        },
+      ]);
+    }
+    const ids = [...new Set(studentLinks.map((l) => String(l.studentId)))];
+    const found = await Student.countDocuments({ schoolId: p.schoolId, _id: { $in: ids } }, opts);
+    if (found !== ids.length || ids.length !== studentLinks.length) {
+      throw errors.validation([
+        { location: 'body', path: 'studentLinks', message: 'Choose each student once, from this school.' },
+      ]);
+    }
+  }
   const existingUser = await User.findOne({ email: p.email }, null, opts).lean();
   if (existingUser) {
     const member = await SchoolMembership.findOne(
@@ -64,6 +89,7 @@ export async function createInvitation(p) {
         email: p.email,
         roles,
         title: p.title ?? '',
+        studentLinks,
         tokenHash: hashToken(raw),
         invitedBy: p.actorId,
         expiresAt: new Date(Date.now() + env().INVITATION_TTL_DAYS * DAY_MS),
@@ -76,7 +102,7 @@ export async function createInvitation(p) {
     schoolId: p.schoolId,
     actorId: p.actorId,
     entity: { type: 'Invitation', id: inv._id },
-    metadata: { roles },
+    metadata: { roles, linkedStudents: studentLinks.length },
     req: p.req,
     session: p.session,
   });
@@ -88,8 +114,16 @@ export async function sendInvitationEmail(schoolId, email, rawToken) {
   await emails.invitation(email, school?.name ?? 'Your school', `${env().WEB_APP_URL}/invite/${rawToken}`);
 }
 
-export async function inviteMember({ schoolId, email, roles, title, actorId, req }) {
-  const { invitation, rawToken } = await createInvitation({ schoolId, email, roles, title, actorId, req });
+export async function inviteMember({ schoolId, email, roles, title, studentLinks, actorId, req }) {
+  const { invitation, rawToken } = await createInvitation({
+    schoolId,
+    email,
+    roles,
+    title,
+    studentLinks,
+    actorId,
+    req,
+  });
   await sendInvitationEmail(schoolId, email, rawToken);
   return invitation;
 }
@@ -120,6 +154,10 @@ export async function resendInvitation(schoolId, invitationId, actor) {
     email: inv.email,
     roles: inv.roles,
     title: inv.title,
+    studentLinks: (inv.studentLinks ?? []).map((l) => ({
+      studentId: l.studentId,
+      relationship: l.relationship,
+    })),
     actorId: actor.userId,
     req: actor.req,
   });
@@ -151,6 +189,7 @@ export async function previewInvitation(raw) {
     })),
     expiresAt: inv.expiresAt,
     accountExists: Boolean(user),
+    linkedStudentCount: (inv.studentLinks ?? []).length,
   };
 }
 
@@ -233,6 +272,21 @@ export async function acceptInvitation(raw, body, authUserId, req) {
     inv.acceptedAt = new Date();
     inv.acceptedBy = user._id;
     await inv.save({ session });
+
+    // Guardian invitations: link the students chosen by staff (skipping any archived since).
+    for (const l of inv.studentLinks ?? []) {
+      const exists = await Student.exists({ schoolId: inv.schoolId, _id: l.studentId }).session(session);
+      if (!exists) continue;
+      await createGuardianLink({
+        schoolId: inv.schoolId,
+        studentId: l.studentId,
+        userId: user._id,
+        fields: { relationship: l.relationship },
+        actorId: inv.invitedBy,
+        req,
+        session,
+      });
+    }
 
     if (school.status === 'onboarding' && inv.roles.includes('school_admin')) {
       school.status = 'active';

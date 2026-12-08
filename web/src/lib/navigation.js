@@ -1,0 +1,67 @@
+// @ts-check
+import {
+  Building2,
+  ClipboardList,
+  GraduationCap,
+  Home,
+  KeyRound,
+  LayoutDashboard,
+  Mail,
+  ScrollText,
+  Settings,
+  Shapes,
+  Users,
+  UsersRound,
+} from 'lucide-react';
+
+/**
+ * Role-shaped navigation (spec §8.5), filtered by the member's effective permissions.
+ * Only sections that exist in this phase are listed: no links to unbuilt screens.
+ * @param {string} base `/s/:schoolId`
+ * @param {(...p: string[]) => boolean} can
+ * @param {string[]} roles
+ */
+export function schoolNav(base, can, roles) {
+  const familyOnly = roles.length > 0 && roles.every((r) => r === 'guardian');
+  if (familyOnly) {
+    return [{ label: 'Family', items: [{ to: `${base}/children`, label: 'My children', icon: Home }] }];
+  }
+  const sections = [
+    {
+      label: 'Care',
+      items: [
+        { to: base, label: 'Overview', icon: LayoutDashboard, end: true },
+        can('student.read') && { to: `${base}/students`, label: 'Students', icon: GraduationCap },
+      ],
+    },
+    {
+      label: 'People',
+      items: [
+        can('member.read') && { to: `${base}/staff`, label: 'Staff', icon: Users },
+        can('member.read') && { to: `${base}/families`, label: 'Families', icon: UsersRound },
+        can('member.read') && { to: `${base}/invitations`, label: 'Invitations', icon: Mail },
+      ],
+    },
+    {
+      label: 'School',
+      items: [
+        can('school.read') && { to: `${base}/structure`, label: 'Classes & groups', icon: Shapes },
+        can('member.read') && { to: `${base}/roles`, label: 'Roles & permissions', icon: KeyRound },
+        can('school.manage') && { to: `${base}/settings`, label: 'Settings', icon: Settings },
+        can('audit.read') && { to: `${base}/audit`, label: 'Audit log', icon: ScrollText },
+      ],
+    },
+  ];
+  return sections.map((s) => ({ ...s, items: s.items.filter(Boolean) })).filter((s) => s.items.length > 0);
+}
+
+export const platformNav = [
+  {
+    label: 'Platform',
+    items: [
+      { to: '/platform', label: 'Schools', icon: Building2, end: true },
+      { to: '/platform/users', label: 'Users', icon: Users },
+      { to: '/platform/audit', label: 'Security & audit', icon: ClipboardList },
+    ],
+  },
+];

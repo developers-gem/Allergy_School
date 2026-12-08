@@ -22,6 +22,8 @@ import { registerInvitationRoutes } from './modules/invitations/invitations.rout
 import { registerRoleRoutes } from './modules/roles/roles.routes.js';
 import { registerAuditRoutes } from './modules/audit/audit.routes.js';
 import { registerPlatformRoutes } from './modules/platform/platform.routes.js';
+import { registerStructureRoutes } from './modules/structure/structure.routes.js';
+import { registerStudentRoutes } from './modules/students/students.routes.js';
 
 /**
  * @param {{ authPerMinute?: number, generalPerMinute?: number }} [options]
@@ -86,6 +88,8 @@ export function createApp(options = {}) {
   registerInvitationRoutes(route, { authLimiter });
   registerRoleRoutes(route);
   registerAuditRoutes(route);
+  registerStructureRoutes(route);
+  registerStudentRoutes(route);
   app.use('/api/v1', router);
 
   const openapi = buildOpenApiDocument(registry);

@@ -8,3 +8,5 @@ dist/
 .DS_Store
 .mongodb-binaries/
 server/var/
+web/test-results/
+web/playwright-report/

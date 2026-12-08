@@ -5,6 +5,7 @@ import { containsRegex, pageMeta } from '../../utils/pagination.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { User } from '../users/user.model.js';
 import { assertAdminRemains, assertValidRoles } from '../roles/roles.service.js';
+import { Classroom, Department, StudentGroup, assertAllInSchool } from '../structure/structure.models.js';
 import { SchoolMembership } from './membership.model.js';
 
 /** @param {any} m @param {any} [u] */
@@ -32,6 +33,9 @@ export async function listMembers(schoolId, q) {
   const filter = { schoolId };
   if (q.status) filter.status = q.status;
   if (q.role) filter.roles = q.role;
+  // Family memberships hold only the guardian role (staff and guardian roles are never combined).
+  if (q.kind === 'family') filter.roles = 'guardian';
+  if (q.kind === 'staff') filter.roles = q.role ? { $eq: q.role, $ne: 'guardian' } : { $ne: 'guardian' };
   if (q.q) {
     const rx = containsRegex(q.q);
     const users = await User.find(
@@ -71,6 +75,18 @@ export async function updateMember({ schoolId, membershipId, patch, actor }) {
   const view = await withTransaction(async (session) => {
     const m = await SchoolMembership.findOne({ schoolId, _id: membershipId }, null, { session });
     if (!m) throw errors.notFound('Member not found.');
+    if (patch.assignedClassroomIds)
+      await assertAllInSchool(
+        Classroom,
+        schoolId,
+        patch.assignedClassroomIds,
+        'assignedClassroomIds',
+        session,
+      );
+    if (patch.assignedGroupIds)
+      await assertAllInSchool(StudentGroup, schoolId, patch.assignedGroupIds, 'assignedGroupIds', session);
+    if (patch.departmentId)
+      await assertAllInSchool(Department, schoolId, [patch.departmentId], 'departmentId', session);
     if (patch.roles) {
       const roles = await assertValidRoles(schoolId, patch.roles, session);
       const losingAdmin = m.roles.includes('school_admin') && !roles.includes('school_admin');

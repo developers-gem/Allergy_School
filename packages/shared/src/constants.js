@@ -24,3 +24,16 @@ export const CLIENT_TYPES = ['web', 'ios', 'android'];
 
 export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_LENGTH = 128;
+
+export const ENROLLMENT_STATUSES = ['enrolled', 'withdrawn', 'graduated'];
+export const GROUP_KINDS = ['activity', 'transport', 'club', 'custom'];
+export const GUARDIAN_RELATIONSHIPS = [
+  'parent',
+  'guardian',
+  'grandparent',
+  'foster_parent',
+  'relative',
+  'other',
+];
+/** Grade labels used across the product (K-12; PK for pre-kindergarten). */
+export const GRADES = ['PK', 'K', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];

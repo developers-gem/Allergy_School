@@ -2,7 +2,7 @@
 
 A multi-school platform for managing student food allergies: emergency plans, cafeteria checks, staff training, family communication and incident review. It is being rebuilt from a single-school prototype as a React PWA, a Node.js/Express API on MongoDB, and a Flutter mobile app.
 
-> **Status:** Phase 2 of 10 is complete. The backend foundation exists: auth, schools, memberships, roles, invitations, audit and platform onboarding. There is no web or mobile client yet. See [the roadmap](docs/phase-2/README.md#roadmap).
+> **Status:** Phase 3 of 10 is complete. The backend covers auth, schools, memberships, roles, invitations, audit, platform onboarding, classes and groups, students and guardian links. The React web app covers sign-in, the app shell, school administration, people, students and the audit log. Allergy records and emergency plans arrive in Phase 4. There is no mobile client yet. See [the roadmap](docs/phase-3/README.md#roadmap).
 
 ## Repository layout
 
@@ -13,8 +13,10 @@ A multi-school platform for managing student food allergies: emergency plans, ca
 | `infra/`                | `docker-compose.yml` for local MongoDB (replica set), Mailpit and MinIO                                                       |
 | `docs/phase-1/`         | Source audit, architecture, data model, design, security and delivery plan                                                    |
 | `docs/phase-2/`         | Phase 2 report                                                                                                                |
+| `docs/phase-3/`         | Phase 3 report                                                                                                                |
+| `web/`                  | React web app (Vite, React Router, TanStack Query, Tailwind, Radix), component tests and Playwright e2e                       |
 | `docs/api/openapi.json` | Generated OpenAPI 3.1 document (`npm run build`)                                                                              |
-| `web/`, `mobile/`       | Not created yet (Phases 3 and 9)                                                                                              |
+| `mobile/`               | Not created yet (Phase 9)                                                                                                     |
 
 ## Requirements
 
@@ -45,6 +47,13 @@ SEED_PASSWORD='choose-a-dev-password' npm run seed:dev
 npm run dev:server
 ```
 
+In a second terminal, start the web app:
+
+```bash
+npm run dev:web
+```
+
+- Web app: http://localhost:5173 (it proxies `/api` to the API, so the refresh cookie stays first-party)
 - API: http://localhost:4000/api/v1/health
 - API docs (development only): http://localhost:4000/api/docs
 - Captured email (verification, reset, invitations): http://localhost:8025
@@ -79,6 +88,12 @@ npm test
 
 ```bash
 npm run build
+```
+
+End-to-end and accessibility tests. These start their own in-memory MongoDB, seeded API and web preview, and need Playwright's Chromium (`npx playwright install chromium` once):
+
+```bash
+npm run e2e -- --trace off
 ```
 
 ## Security notes

@@ -1,4 +1,7 @@
 // @ts-check
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
 import { logger } from '../utils/logger.js';
@@ -50,6 +53,18 @@ export async function sendMail(msg) {
     return;
   }
   try {
+    if (env().MAIL_TRANSPORT === 'file') {
+      // Development/e2e only (refused in production): lets local tools read links without an SMTP server.
+      const dir = resolve(env().MAIL_FILE_DIR);
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- operator-configured directory
+      await mkdir(dir, { recursive: true });
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- server-generated file name
+      await writeFile(
+        join(dir, `${Date.now()}-${randomUUID()}.json`),
+        JSON.stringify({ ...mail, sentAt: new Date() }),
+      );
+      return;
+    }
     await getTransport().sendMail({ from: env().MAIL_FROM, ...mail });
   } catch (err) {
     // Delivery failure must not leak whether an account exists; it is logged for operators.

@@ -11,6 +11,19 @@ const invitationSchema = createSchema(
       validate: { validator: (v) => v.length > 0 && v.length <= 6, message: '1–6 roles' },
     },
     title: { type: String, trim: true, maxlength: 100, default: '' },
+    /** Guardian invitations only: students to link when the invitation is accepted. */
+    studentLinks: {
+      type: [
+        new mongoose.Schema(
+          {
+            studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
+            relationship: { type: String, default: 'parent' },
+          },
+          { _id: false, strict: 'throw' },
+        ),
+      ],
+      default: [],
+    },
     tokenHash: { type: String, required: true, unique: true },
     invitedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     expiresAt: { type: Date, required: true },

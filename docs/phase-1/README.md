@@ -22,7 +22,7 @@ Phase 1 (source audit and product architecture) for rebuilding the `safe-bites-s
 
 - [x] Phase 1: Source audit and architecture (this folder)
 - [x] Phase 2: Backend foundation (see [../phase-2/README.md](../phase-2/README.md))
-- [ ] Phase 3: Web design system and core app
+- [x] Phase 3: Web design system and core app (see [../phase-3/README.md](../phase-3/README.md))
 - [ ] Phase 4: Allergies and emergency plans
 - [ ] Phase 5: Cafeteria and AI ingredient recognition
 - [ ] Phase 6: Training, messaging, family portal
