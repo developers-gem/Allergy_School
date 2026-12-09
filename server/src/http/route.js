@@ -125,4 +125,4 @@ export function createModuleRouter(registry) {
 }
 
 /** Common params schemas. */
-export const schoolParams = z.object({ schoolId: z.string().regex(/^[a-f0-9]{24}$/i) }).strict();
+export const schoolParams = z.object({ schoolId: z.string().regex(/^[a-fA-F0-9]{24}$/) }).strict();

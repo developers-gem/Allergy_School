@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { ENROLLMENT_STATUSES, GRADES, GROUP_KINDS, GUARDIAN_RELATIONSHIPS } from '../constants.js';
 
 /** 24-hex identifier as sent over the API. */
-export const idSchema = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid identifier.');
+export const idSchema = z.string().regex(/^[a-fA-F0-9]{24}$/, 'Invalid identifier.');
 const enumOf = (values) => z.enum(/** @type {[string, ...string[]]} */ (values));
 const name = (max = 80) => z.string().trim().min(1, 'Required.').max(max);
 

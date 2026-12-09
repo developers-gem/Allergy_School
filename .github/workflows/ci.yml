@@ -5,6 +5,9 @@ on:
   pull_request:
 permissions:
   contents: read
+env:
+  # Test MongoDB binary (version pinned in package.json config) lives where the cache step expects it.
+  MONGOMS_DOWNLOAD_DIR: /home/runner/.cache/mongodb-binaries
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -17,8 +20,8 @@ jobs:
       - name: Cache MongoDB test binaries
         uses: actions/cache@v4
         with:
-          path: ~/.cache/mongodb-binaries
-          key: mongodb-binaries-${{ runner.os }}-7.0
+          path: /home/runner/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-7.0.24
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
@@ -47,8 +50,8 @@ jobs:
       - name: Cache MongoDB test binaries
         uses: actions/cache@v4
         with:
-          path: ~/.cache/mongodb-binaries
-          key: mongodb-binaries-${{ runner.os }}-7.0
+          path: /home/runner/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-7.0.24
       - run: npm ci
       - run: npx playwright install --with-deps chromium
         working-directory: web

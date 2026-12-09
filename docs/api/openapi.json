@@ -1091,7 +1091,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "id",
@@ -1149,7 +1149,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "id",
@@ -1338,7 +1338,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "id",
@@ -1441,7 +1441,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": false,
             "name": "before",
@@ -1460,7 +1460,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": false,
             "name": "actorId",
@@ -1490,7 +1490,8 @@
               "type": [
                 "string",
                 "null"
-              ]
+              ],
+              "format": "date-time"
             },
             "required": false,
             "name": "from",
@@ -1501,7 +1502,8 @@
               "type": [
                 "string",
                 "null"
-              ]
+              ],
+              "format": "date-time"
             },
             "required": false,
             "name": "to",
@@ -1510,7 +1512,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": false,
             "name": "schoolId",
@@ -1580,7 +1582,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -1638,7 +1640,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -1828,7 +1830,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -1964,7 +1966,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -1973,7 +1975,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "membershipId",
@@ -2031,7 +2033,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -2040,7 +2042,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "membershipId",
@@ -2071,13 +2073,13 @@
                       "string",
                       "null"
                     ],
-                    "pattern": "^[a-f0-9]{24}$"
+                    "pattern": "^[a-fA-F0-9]{24}$"
                   },
                   "assignedClassroomIds": {
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "pattern": "^[a-f0-9]{24}$"
+                      "pattern": "^[a-fA-F0-9]{24}$"
                     },
                     "maxItems": 50
                   },
@@ -2085,7 +2087,7 @@
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "pattern": "^[a-f0-9]{24}$"
+                      "pattern": "^[a-fA-F0-9]{24}$"
                     },
                     "maxItems": 50
                   },
@@ -2262,7 +2264,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -2271,7 +2273,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "membershipId",
@@ -2331,7 +2333,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -2340,7 +2342,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "membershipId",
@@ -2400,7 +2402,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -2504,7 +2506,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -2542,7 +2544,7 @@
                       "properties": {
                         "studentId": {
                           "type": "string",
-                          "pattern": "^[a-f0-9]{24}$"
+                          "pattern": "^[a-fA-F0-9]{24}$"
                         },
                         "relationship": {
                           "type": "string",
@@ -2637,7 +2639,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -2646,7 +2648,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "invitationId",
@@ -2706,7 +2708,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -2715,7 +2717,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "invitationId",
@@ -2870,7 +2872,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -2928,7 +2930,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -3075,7 +3077,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -3084,7 +3086,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "roleId",
@@ -3220,7 +3222,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -3229,7 +3231,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "roleId",
@@ -3289,7 +3291,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -3309,7 +3311,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": false,
             "name": "before",
@@ -3328,7 +3330,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": false,
             "name": "actorId",
@@ -3358,7 +3360,8 @@
               "type": [
                 "string",
                 "null"
-              ]
+              ],
+              "format": "date-time"
             },
             "required": false,
             "name": "from",
@@ -3369,7 +3372,8 @@
               "type": [
                 "string",
                 "null"
-              ]
+              ],
+              "format": "date-time"
             },
             "required": false,
             "name": "to",
@@ -3439,7 +3443,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -3497,7 +3501,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -3587,7 +3591,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -3596,7 +3600,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "itemId",
@@ -3681,7 +3685,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -3690,7 +3694,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "itemId",
@@ -3750,7 +3754,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -3808,7 +3812,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -3832,8 +3836,6 @@
                       "null"
                     ],
                     "enum": [
-                      "PK",
-                      "K",
                       "1",
                       "2",
                       "3",
@@ -3845,7 +3847,10 @@
                       "9",
                       "10",
                       "11",
-                      "12"
+                      "12",
+                      "PK",
+                      "K",
+                      null
                     ]
                   },
                   "academicYear": {
@@ -3924,7 +3929,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -3933,7 +3938,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "itemId",
@@ -3957,8 +3962,6 @@
                       "null"
                     ],
                     "enum": [
-                      "PK",
-                      "K",
                       "1",
                       "2",
                       "3",
@@ -3970,7 +3973,10 @@
                       "9",
                       "10",
                       "11",
-                      "12"
+                      "12",
+                      "PK",
+                      "K",
+                      null
                     ]
                   },
                   "academicYear": {
@@ -4044,7 +4050,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -4053,7 +4059,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "itemId",
@@ -4113,7 +4119,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -4171,7 +4177,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -4271,7 +4277,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -4280,7 +4286,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "itemId",
@@ -4375,7 +4381,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -4384,7 +4390,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "itemId",
@@ -4444,7 +4450,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -4485,7 +4491,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": false,
             "name": "classroomId",
@@ -4494,7 +4500,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": false,
             "name": "groupId",
@@ -4504,8 +4510,6 @@
             "schema": {
               "type": "string",
               "enum": [
-                "PK",
-                "K",
                 "1",
                 "2",
                 "3",
@@ -4517,7 +4521,9 @@
                 "9",
                 "10",
                 "11",
-                "12"
+                "12",
+                "PK",
+                "K"
               ]
             },
             "required": false,
@@ -4599,7 +4605,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -4647,8 +4653,6 @@
                       "null"
                     ],
                     "enum": [
-                      "PK",
-                      "K",
                       "1",
                       "2",
                       "3",
@@ -4660,7 +4664,10 @@
                       "9",
                       "10",
                       "11",
-                      "12"
+                      "12",
+                      "PK",
+                      "K",
+                      null
                     ],
                     "default": null
                   },
@@ -4669,14 +4676,14 @@
                       "string",
                       "null"
                     ],
-                    "pattern": "^[a-f0-9]{24}$",
+                    "pattern": "^[a-fA-F0-9]{24}$",
                     "default": null
                   },
                   "groupIds": {
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "pattern": "^[a-f0-9]{24}$"
+                      "pattern": "^[a-fA-F0-9]{24}$"
                     },
                     "maxItems": 30,
                     "default": []
@@ -4805,7 +4812,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -4814,7 +4821,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "studentId",
@@ -4872,7 +4879,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -4881,7 +4888,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "studentId",
@@ -4927,8 +4934,6 @@
                       "null"
                     ],
                     "enum": [
-                      "PK",
-                      "K",
                       "1",
                       "2",
                       "3",
@@ -4940,7 +4945,10 @@
                       "9",
                       "10",
                       "11",
-                      "12"
+                      "12",
+                      "PK",
+                      "K",
+                      null
                     ]
                   },
                   "classroomId": {
@@ -4948,13 +4956,13 @@
                       "string",
                       "null"
                     ],
-                    "pattern": "^[a-f0-9]{24}$"
+                    "pattern": "^[a-fA-F0-9]{24}$"
                   },
                   "groupIds": {
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "pattern": "^[a-f0-9]{24}$"
+                      "pattern": "^[a-fA-F0-9]{24}$"
                     },
                     "maxItems": 30
                   },
@@ -5072,7 +5080,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -5081,7 +5089,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "studentId",
@@ -5141,7 +5149,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -5150,7 +5158,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "studentId",
@@ -5208,7 +5216,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -5217,7 +5225,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "studentId",
@@ -5232,7 +5240,7 @@
                 "properties": {
                   "membershipId": {
                     "type": "string",
-                    "pattern": "^[a-f0-9]{24}$"
+                    "pattern": "^[a-fA-F0-9]{24}$"
                   },
                   "relationship": {
                     "type": "string",
@@ -5330,7 +5338,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -5339,7 +5347,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "studentId",
@@ -5348,7 +5356,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "linkId",
@@ -5448,7 +5456,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -5457,7 +5465,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "studentId",
@@ -5466,7 +5474,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "linkId",
@@ -5526,7 +5534,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "schoolId",
@@ -5535,7 +5543,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
+              "pattern": "^[a-fA-F0-9]{24}$"
             },
             "required": true,
             "name": "membershipId",

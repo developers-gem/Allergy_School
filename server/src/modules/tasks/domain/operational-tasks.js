@@ -12,6 +12,6 @@ export const isoDateSchema = z
 /** Prototype assignment shape (title, owner, due date). Phase 8 extends with priority, department, status. */
 export const taskSchema = z.object({
   title: z.string().trim().min(1).max(1200),
-  ownerId: z.string().regex(/^[a-f0-9]{24}$/i),
+  ownerId: z.string().regex(/^[a-fA-F0-9]{24}$/),
   dueDate: isoDateSchema,
 });

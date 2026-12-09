@@ -6,7 +6,7 @@ import { planParagraphs } from '../../emergency-plans/domain/emergency-guide.js'
 export const questionLanguages = LANGUAGES;
 export const questionSchema = z
   .object({
-    studentId: z.string().regex(/^[a-f0-9]{24}$/i),
+    studentId: z.string().regex(/^[a-fA-F0-9]{24}$/),
     language: z.string().refine((c) => questionLanguages.some((l) => l.code === c)),
     question: z.string().trim().min(1).max(2000),
   })
