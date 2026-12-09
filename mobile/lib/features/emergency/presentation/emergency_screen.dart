@@ -13,6 +13,7 @@ import '../../../core/routing/school_scope.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/blocks.dart';
 import '../../../core/widgets/states.dart';
+import '../../../core/widgets/phone_link.dart';
 import '../data/emergency_repository.dart';
 import 'student_search.dart';
 
@@ -347,11 +348,10 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen> {
                   child: Column(
                     children: [
                       for (final c in v.l('contacts'))
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(c.s('name')),
-                          subtitle: Text(c.s('relationship')),
-                          trailing: SelectableText(c.s('phone')),
+                        ContactTile(
+                          name: c.s('name'),
+                          relationship: c.s('relationship'),
+                          phone: c.s('phone'),
                         ),
                     ],
                   ),

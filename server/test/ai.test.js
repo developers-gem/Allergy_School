@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resetEnvCache } from '../src/config/env.js';
 import { AiRequest } from '../src/modules/ai/ai-request.model.js';
@@ -171,6 +171,36 @@ describe('AI gateway: disabled paths', () => {
   });
 });
 
+describe('AI gateway: rate limits', () => {
+  it('skips the provider over the per-person limit, so the manual path is used', async () => {
+    restore = withEnv({ AI_RATE_LIMIT_USER_PER_MIN: '2' });
+    let calls = 0;
+    setMockResponder(() => {
+      calls += 1;
+      return { model: 'm', rawText: JSON.stringify(valid) };
+    });
+    const s = await createSchool();
+    const actorId = s._id;
+    const once = () => runAi({ prompt: extraction, school: s, actorId, ctx, meta: ctx });
+    expect((await once()).status).toBe('succeeded');
+    expect((await once()).status).toBe('succeeded');
+    const third = await once();
+    expect(third).toMatchObject({ status: 'rate_limited', output: null });
+    expect(third.aiRun.errorCode).toBe('AI_RATE_LIMITED');
+    expect(calls).toBe(2);
+    expect(await AiRequest.countDocuments({ schoolId: s._id, status: 'rate_limited' })).toBe(1);
+  });
+
+  it('limits each school as a whole', async () => {
+    restore = withEnv({ AI_RATE_LIMIT_SCHOOL_PER_MIN: '1' });
+    setMockResponder(() => ({ model: 'm', rawText: JSON.stringify(valid) }));
+    const s = await createSchool();
+    expect((await run(null, s)).status).toBe('succeeded');
+    expect((await run(null, s)).status).toBe('rate_limited');
+    expect((await run(null, await createSchool())).status).toBe('succeeded');
+  });
+});
+
 describe('redaction', () => {
   it('removes names, student numbers, emails and phone numbers but keeps ingredient words', () => {
     const { text, redactions } = redactIdentifiers(
@@ -271,22 +301,33 @@ describe('OpenAI-compatible adapter', () => {
 });
 
 describe('AI module boundary', () => {
-  it('the AI gateway imports no clinical, plan, cafeteria or decision models', () => {
-    const files = [
-      '../src/modules/ai/ai.service.js',
-      '../src/modules/ai/redact.js',
-      '../src/modules/ai/ai-request.model.js',
-      '../src/modules/ai/prompts/ingredient-extraction.js',
-      '../src/modules/ai/providers/mock.js',
-      '../src/modules/ai/providers/openai.js',
-      '../src/modules/ai/providers/index.js',
-    ];
+  it('no file in the AI module can write a record: it imports no model but its own log, and no service', () => {
+    const root = new URL('../src/modules/ai/', import.meta.url);
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- paths inside this repository or the local pub cache
+    const files = readdirSync(root, { recursive: true }).filter((f) => String(f).endsWith('.js'));
+    expect(files.length).toBeGreaterThan(12);
     for (const f of files) {
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed list of repo files
-      const src = readFileSync(new URL(f, import.meta.url), 'utf8');
-      const imports = [...src.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
-      for (const i of imports.filter((x) => x.startsWith('.')))
-        expect(i, `${f} imports ${i}`).not.toMatch(/allerg|emergency-plans|cafeteria|students|incidents/);
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- files under the repo's AI module
+      const src = readFileSync(new URL(String(f), root), 'utf8');
+      const imports = [...src.matchAll(/from\s+'([^']+)'/g)]
+        .map((m) => m[1])
+        .filter((x) => x.startsWith('.'));
+      for (const i of imports) {
+        // Pure domain validators (no database access) are allowed; models and services are not.
+        expect(i, `${f} imports ${i}`).not.toMatch(/\.service\.js$|\.routes\.js$/);
+        if (i.endsWith('.model.js')) expect(i, `${f} imports ${i}`).toBe('./ai-request.model.js');
+        if (i.includes('/domain/')) {
+          // eslint-disable-next-line security/detect-non-literal-fs-filename -- resolved repo file
+          const dep = readFileSync(new URL(i, new URL(String(f), root)), 'utf8');
+          expect(dep, `${i} must stay free of database access`).not.toMatch(
+            /from\s+'[^']*(model|mongoose|service)/,
+          );
+        }
+      }
     }
+    // The gateway itself writes exactly one thing: its metadata log entry.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- paths inside this repository or the local pub cache
+    const gateway = readFileSync(new URL('ai.service.js', root), 'utf8');
+    expect([...gateway.matchAll(/(\w+)\.create\(/g)].map((m) => m[1])).toEqual(['AiRequest']);
   });
 });

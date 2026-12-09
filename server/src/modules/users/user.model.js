@@ -22,12 +22,27 @@ const userSchema = createSchema(
     platformRole: { type: String, enum: ['super_admin', null], default: null },
     mfa: {
       enabled: { type: Boolean, default: false },
+      /** The TOTP secret, encrypted with FIELD_ENCRYPTION_KEY. Set at setup, used once enabled. */
       secretEnc: { type: String, default: null, select: false },
+      /** SHA-256 hashes of unused single-use recovery codes. */
+      recoveryCodeHashes: { type: [String], default: [], select: false },
+      /** The last TOTP step accepted, so a code cannot be used twice. */
+      lastStep: { type: Number, default: null, select: false },
+      enabledAt: { type: Date, default: null },
     },
     lastLoginAt: { type: Date, default: null },
   },
   {
-    hidden: ['passwordHash', 'mfa.secretEnc', 'failedLoginCount', 'lockedUntil', 'tokenVersion', 'deletedBy'],
+    hidden: [
+      'passwordHash',
+      'mfa.secretEnc',
+      'mfa.recoveryCodeHashes',
+      'mfa.lastStep',
+      'failedLoginCount',
+      'lockedUntil',
+      'tokenVersion',
+      'deletedBy',
+    ],
   },
 );
 userSchema.plugin(softDelete);

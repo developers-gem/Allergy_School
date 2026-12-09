@@ -11,7 +11,8 @@ import {
   Syringe,
   WifiOff,
 } from 'lucide-react';
-import { api } from '../../lib/api.js';
+import { ApiError, api } from '../../lib/api.js';
+import { useOnline } from '../../lib/online.js';
 import { personName } from '../../lib/format.js';
 import { useSchool } from '../../lib/school.jsx';
 import {
@@ -38,21 +39,6 @@ const STEPS = [
   { type: 'handover', label: 'Handed over', icon: Handshake, form: 'to' },
   { type: 'note', label: 'Add a note', icon: StickyNote, form: 'text' },
 ];
-
-function useOnline() {
-  const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
-    return () => {
-      window.removeEventListener('online', on);
-      window.removeEventListener('offline', off);
-    };
-  }, []);
-  return online;
-}
 
 /**
  * Emergency mode: the child's approved plan as a checklist, large buttons to record what was done,
@@ -130,6 +116,17 @@ export function EmergencyPage() {
   useEffect(() => {
     if (online) flush();
   }, [online, flush]);
+  // Waiting steps live in this page's memory only (never on the device), so warn before the page is
+  // closed or reloaded while any are unsent.
+  useEffect(() => {
+    if (!pending.length) return undefined;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [pending.length]);
 
   const record = (body) => {
     setFailure(null);
@@ -139,7 +136,34 @@ export function EmergencyPage() {
     flush();
   };
 
-  if (q.isPending) return <Skeleton className="h-96" />;
+  // Offline with nothing loaded: the query is paused (or failed without a server answer).
+  const offlineNoData =
+    (q.isPending && q.fetchStatus === 'paused') || (q.isError && !(q.error instanceof ApiError));
+  if (q.isPending && !offlineNoData) return <Skeleton className="h-96" />;
+  if (offlineNoData)
+    // Opened without a connection: the plan was not loaded in this online session, so it is not shown.
+    return (
+      <>
+        <Breadcrumbs items={[{ label: 'Incidents', to: `${base}/incidents` }, { label: 'Emergency' }]} />
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-lg border-2 border-red-700 bg-red-50 p-4 text-red-700"
+        >
+          <WifiOff aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
+          <div className="flex flex-col gap-2">
+            <p className="font-semibold">
+              You are offline and this emergency plan has not been loaded on this screen. Use the printed plan
+              or contact the school nurse, and call emergency services if needed.
+            </p>
+            <div>
+              <Button variant="secondary" onClick={() => q.refetch()}>
+                Try again
+              </Button>
+            </div>
+          </div>
+        </div>
+      </>
+    );
   if (q.isError)
     return (
       <>

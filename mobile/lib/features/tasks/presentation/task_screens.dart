@@ -12,6 +12,7 @@ import '../../../core/routing/school_scope.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/blocks.dart';
 import '../../../core/widgets/states.dart';
+import '../../../core/widgets/signed_image.dart';
 import '../../cafeteria/presentation/cafeteria_screens.dart' show imagePickerProvider;
 import '../data/tasks_repository.dart';
 
@@ -251,7 +252,7 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
                     ? const Text('No attachments.')
                     : Column(
                         children: [
-                          for (final a in t.l('attachments'))
+                          for (final a in t.l('attachments')) ...[
                             ListTile(
                               contentPadding: EdgeInsets.zero,
                               leading: const Icon(Icons.attach_file),
@@ -260,6 +261,14 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
                                 '${a.s('uploadedBy')} · ${Fmt.dateTime(a.sn('createdAt'))}',
                               ),
                             ),
+                            if (a.s('mimeType').startsWith('image/'))
+                              SignedImage(
+                                key: Key('preview-${a.s('id')}'),
+                                schoolId: context.school.schoolId,
+                                fileId: a.s('id'),
+                                semanticLabel: 'Photo: ${a.s('filename')}',
+                              ),
+                          ],
                         ],
                       ),
               ),

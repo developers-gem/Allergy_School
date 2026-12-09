@@ -11,7 +11,7 @@ import { School, publicSchool } from '../schools/school.model.js';
 import { SchoolSubscription } from '../schools/subscription.model.js';
 import { addressSchema, contactSchema, timezoneSchema } from '../schools/schools.routes.js';
 import { User, publicUser } from '../users/user.model.js';
-import { onboardSchool, setUserStatus } from './platform.service.js';
+import { onboardSchool, resetUserMfa, setUserStatus } from './platform.service.js';
 
 const onboardSchema = z
   .object({
@@ -179,6 +179,18 @@ export function registerPlatformRoutes(route) {
     summary: 'Deactivate or reactivate a user account (deactivation signs out every session)',
     handler: async ({ params, body, auth, req }) =>
       publicUser(await setUserStatus(params.id, body.status, { userId: auth.userId, req })),
+  });
+  route({
+    method: 'post',
+    path: '/platform/users/:id/mfa-reset',
+    access: 'platform',
+    tag,
+    params: idParams,
+    body: z.object({ reason: z.string().trim().min(10).max(500) }).strict(),
+    summary:
+      'Reset two-step sign-in for someone who lost their device and recovery codes, after confirming who they are. Signs them out everywhere. The reason is audited.',
+    handler: async ({ params, body, auth, req }) =>
+      publicUser(await resetUserMfa(params.id, body.reason, { userId: auth.userId, req })),
   });
   route({
     method: 'get',

@@ -31,9 +31,13 @@ const schema = z.object({
   ALLOW_OPEN_REGISTRATION: bool,
   LOGIN_MAX_FAILURES: int(5),
   LOGIN_LOCK_MINUTES: int(15),
+  /** Platform routes need two-step sign-in. Defaults to on in production, off elsewhere. */
+  PLATFORM_MFA_REQUIRED: z.enum(['true', 'false']).optional(),
   INVITATION_TTL_DAYS: int(7),
   RATE_LIMIT_AUTH_PER_MIN: int(10),
   RATE_LIMIT_GENERAL_PER_MIN: int(300),
+  /** Upload starts per person per minute. */
+  RATE_LIMIT_UPLOAD_PER_MIN: int(30),
   MAIL_FROM: z.string().default('Allergy School <no-reply@allergyschool.local>'),
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: int(1025),
@@ -56,6 +60,23 @@ const schema = z.object({
   S3_ACCESS_KEY_ID: z.string().optional().default(''),
   S3_SECRET_ACCESS_KEY: z.string().optional().default(''),
   S3_FORCE_PATH_STYLE: bool,
+  /**
+   * Malware scanning of finished uploads. none: no scan (files are marked "skipped"). clamav: a clamd
+   * daemon over TCP (INSTREAM). Production refuses none unless FILE_SCAN_OPTIONAL=true is set on purpose.
+   */
+  /** Retention: cafeteria label photos are deleted this many days after upload. */
+  LABEL_PHOTO_RETENTION_DAYS: int(30),
+  FILE_SCAN_PROVIDER: z.enum(['none', 'clamav']).default('none'),
+  FILE_SCAN_OPTIONAL: bool,
+  CLAMAV_HOST: z.string().default('127.0.0.1'),
+  CLAMAV_PORT: int(3310),
+  CLAMAV_TIMEOUT_MS: int(30000),
+  /**
+   * Field-level encryption (AES-256-GCM) for secrets stored in the database, such as push tokens.
+   * 32 random bytes, base64. The previous key is still accepted for reading during a rotation.
+   */
+  FIELD_ENCRYPTION_KEY: z.string().optional().default(''),
+  FIELD_ENCRYPTION_KEY_PREVIOUS: z.string().optional().default(''),
   UPLOAD_URL_TTL_SECONDS: int(600),
   DOWNLOAD_URL_TTL_SECONDS: int(60),
   /** Hourly plan expiry and review reminders inside the API process. */
@@ -69,6 +90,9 @@ const schema = z.object({
   AI_OPENAI_API_KEY: z.string().optional().default(''),
   AI_OPENAI_MODEL: z.string().optional().default(''),
   AI_TIMEOUT_MS: int(30000),
+  /** AI calls per person per minute and per school per minute (per API instance). Over the limit, the manual path is used. */
+  AI_RATE_LIMIT_USER_PER_MIN: int(20),
+  AI_RATE_LIMIT_SCHOOL_PER_MIN: int(120),
   /** Largest model response accepted, in bytes. Anything bigger is rejected unread. */
   AI_MAX_OUTPUT_BYTES: int(65536),
   /**
@@ -82,7 +106,7 @@ const schema = z.object({
   FCM_PRIVATE_KEY: z.string().optional().default(''),
 });
 
-/** @typedef {z.infer<typeof schema> & { isProduction: boolean, isTest: boolean, corsOrigins: string[], apiDocsEnabled: boolean, planJobsEnabled: boolean, aiProvider: 'mock'|'openai'|'none' }} Env */
+/** @typedef {z.infer<typeof schema> & { isProduction: boolean, isTest: boolean, corsOrigins: string[], apiDocsEnabled: boolean, planJobsEnabled: boolean, aiProvider: 'mock'|'openai'|'none', platformMfaRequired: boolean }} Env */
 
 /**
  * Parse and validate process.env. Fails fast at boot with the names (never values) of invalid variables.
@@ -108,6 +132,10 @@ export function loadEnv(source = process.env) {
     if (env.AI_PROVIDER === 'mock') missing.push('AI_PROVIDER=openai or none (mock is not allowed)');
     if (env.AI_PROVIDER === 'openai' && (!env.AI_OPENAI_API_KEY || !env.AI_OPENAI_MODEL))
       missing.push('AI_OPENAI_API_KEY/AI_OPENAI_MODEL');
+    if (env.FILE_SCAN_PROVIDER === 'none' && !env.FILE_SCAN_OPTIONAL)
+      missing.push('FILE_SCAN_PROVIDER=clamav (or FILE_SCAN_OPTIONAL=true to run without a scanner)');
+    if (Buffer.from(env.FIELD_ENCRYPTION_KEY, 'base64').length !== 32)
+      missing.push('FIELD_ENCRYPTION_KEY (32 random bytes, base64)');
     if (env.PUSH_PROVIDER === 'log') missing.push('PUSH_PROVIDER=fcm or none (log is not allowed)');
     if (env.PUSH_PROVIDER === 'fcm' && (!env.FCM_PROJECT_ID || !env.FCM_CLIENT_EMAIL || !env.FCM_PRIVATE_KEY))
       missing.push('FCM_PROJECT_ID/FCM_CLIENT_EMAIL/FCM_PRIVATE_KEY');
@@ -123,6 +151,7 @@ export function loadEnv(source = process.env) {
     apiDocsEnabled: env.ENABLE_API_DOCS ? env.ENABLE_API_DOCS === 'true' : !isProduction,
     planJobsEnabled: env.PLAN_JOBS_ENABLED ? env.PLAN_JOBS_ENABLED === 'true' : env.NODE_ENV !== 'test',
     aiProvider: env.AI_PROVIDER ?? (isProduction ? 'none' : 'mock'),
+    platformMfaRequired: env.PLATFORM_MFA_REQUIRED ? env.PLATFORM_MFA_REQUIRED === 'true' : isProduction,
   };
 }
 

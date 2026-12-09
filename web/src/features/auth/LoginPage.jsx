@@ -6,7 +6,7 @@ import { Button, FormField, InlineAlert, TextInput } from '../../components/ui/i
 import { AuthLayout } from './AuthLayout.jsx';
 
 export function LoginPage() {
-  const { signIn } = useAuth();
+  const { signIn, verifyMfa } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState('');
@@ -14,25 +14,45 @@ export function LoginPage() {
   const [error, setError] = useState(/** @type {ApiError | null} */ (null));
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState(false);
+  const [mfaToken, setMfaToken] = useState(/** @type {string | null} */ (null));
   const from = /** @type {any} */ (location.state)?.from ?? '/';
+
+  const asApiError = (err) =>
+    err instanceof ApiError
+      ? err
+      : new ApiError(0, 'NETWORK', 'We could not reach Allergy School. Check your connection.');
 
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await signIn(email, password);
-      navigate(from, { replace: true });
+      const next = await signIn(email, password);
+      if (next) {
+        setMfaToken(next.mfaToken);
+        setPassword('');
+      } else navigate(from, { replace: true });
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err
-          : new ApiError(0, 'NETWORK', 'We could not reach Allergy School. Check your connection.'),
-      );
+      setError(asApiError(err));
     } finally {
       setBusy(false);
     }
   };
+
+  if (mfaToken)
+    return (
+      <SecondStep
+        onVerify={async (answer) => {
+          await verifyMfa(mfaToken, answer);
+          navigate(from, { replace: true });
+        }}
+        onRestart={(notice) => {
+          setMfaToken(null);
+          setError(notice ? new ApiError(401, 'MFA_CHALLENGE_EXPIRED', notice) : null);
+        }}
+        asApiError={asApiError}
+      />
+    );
 
   const resend = async () => {
     try {
@@ -96,6 +116,89 @@ export function LoginPage() {
       </form>
       <p className="text-body-sm text-text-muted">
         Accounts are created by invitation from your school. If you were invited, use the link in your email.
+      </p>
+    </AuthLayout>
+  );
+}
+
+/** The second sign-in step: a code from the authenticator app, or a single-use recovery code. */
+function SecondStep({ onVerify, onRestart, asApiError }) {
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [value, setValue] = useState('');
+  const [error, setError] = useState(/** @type {ApiError | null} */ (null));
+  const [busy, setBusy] = useState(false);
+  const valid = useRecovery ? value.replace(/[^A-Za-z0-9]/g, '').length >= 8 : /^\d{6}$/.test(value);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await onVerify(useRecovery ? { recoveryCode: value } : { code: value });
+    } catch (err) {
+      const apiErr = asApiError(err);
+      if (apiErr.code === 'MFA_CHALLENGE_EXPIRED' || apiErr.code === 'INVALID_CREDENTIALS')
+        return onRestart(apiErr.message);
+      setError(apiErr);
+      setValue('');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthLayout
+      title="Two-step sign-in"
+      subtitle={
+        useRecovery
+          ? 'Enter one of the recovery codes you saved. Each code works once.'
+          : 'Enter the 6-digit code from your authenticator app.'
+      }
+    >
+      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        {error ? (
+          <InlineAlert tone="danger" title="Not signed in">
+            {error.message}
+          </InlineAlert>
+        ) : null}
+        <FormField label={useRecovery ? 'Recovery code' : 'Code'} required>
+          <TextInput
+            key={useRecovery ? 'recovery' : 'code'}
+            autoFocus
+            inputMode={useRecovery ? 'text' : 'numeric'}
+            autoComplete="one-time-code"
+            maxLength={useRecovery ? 20 : 6}
+            value={value}
+            onChange={(e) => setValue(useRecovery ? e.target.value : e.target.value.replace(/\D/g, ''))}
+          />
+        </FormField>
+        <Button type="submit" size="lg" loading={busy} disabled={!valid}>
+          Verify and sign in
+        </Button>
+        <div className="flex flex-wrap gap-4 text-body-sm">
+          <button
+            type="button"
+            className="font-medium text-navy-800 hover:underline"
+            onClick={() => {
+              setUseRecovery((r) => !r);
+              setValue('');
+              setError(null);
+            }}
+          >
+            {useRecovery ? 'Use a code from the app instead' : 'Use a recovery code'}
+          </button>
+          <button
+            type="button"
+            className="font-medium text-navy-800 hover:underline"
+            onClick={() => onRestart(null)}
+          >
+            Start again
+          </button>
+        </div>
+      </form>
+      <p className="text-body-sm text-text-muted">
+        Lost your phone and your recovery codes? Ask Allergy School support to reset two-step sign-in after
+        they confirm who you are.
       </p>
     </AuthLayout>
   );

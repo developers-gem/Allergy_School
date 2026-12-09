@@ -2,7 +2,9 @@
 import express from 'express';
 import { z } from 'zod';
 import { FILE_MAX_BYTES, fileCreateSchema } from '@allergy-school/shared';
+import { env } from '../../config/env.js';
 import { schoolParams } from '../../http/route.js';
+import { userLimiter } from '../../middleware/rate-limit.js';
 import { objectIdSchema } from '../../utils/object-id.js';
 import { loadStudentForStaff } from '../students/clinical.policy.js';
 import { FileAsset } from './file-asset.model.js';
@@ -15,6 +17,7 @@ const studentParams = schoolParams.extend({ studentId: objectIdSchema }).strict(
 /** @param {(def: import('../../http/route.js').RouteDef) => void} route */
 export function registerFileRoutes(route) {
   const tag = 'Files';
+  const uploadLimit = userLimiter(() => env().RATE_LIMIT_UPLOAD_PER_MIN, 'upload');
   // `school.read` admits any member; the service decides (clinical staff, or a linked guardian).
   route({
     method: 'post',
@@ -24,6 +27,7 @@ export function registerFileRoutes(route) {
     tag,
     params: schoolParams,
     body: fileCreateSchema,
+    afterAuth: uploadLimit,
     status: 201,
     summary: 'Start a document upload (returns a short-lived upload URL). PDF, PNG or JPEG up to 10 MB',
     handler: ({ tenant, auth, body, req }) => files.createUpload(tenant, auth, body, req),
@@ -103,6 +107,7 @@ export function registerLocalStorageRoutes(app) {
           return res.status(413).json({
             error: { code: 'BAD_SIZE', message: 'The file size does not match.', requestId: req.id },
           });
+        // nosemgrep: node_nosqli_injection -- token.k comes from a verified HMAC-signed token
         const pending = await FileAsset.findOne({ storageKey: token.k, status: 'pending_upload' })
           .setOptions({ crossTenant: true })
           .lean();
@@ -140,7 +145,8 @@ export function registerLocalStorageRoutes(app) {
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
       });
-      store.stream(token.k).on('error', next).pipe(res);
+      // The local driver returns a Node read stream (development and tests only).
+      /** @type {import('node:fs').ReadStream} */ (store.stream(token.k)).on('error', next).pipe(res);
     } catch (err) {
       next(err);
     }

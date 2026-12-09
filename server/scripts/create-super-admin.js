@@ -19,7 +19,8 @@ await connectDatabase(e.MONGODB_URI);
 try {
   let user = await User.findOne({ email });
   if (user) {
-    user.platformRole = 'super_admin';
+    // The email is typed by the operator; no credential is hardcoded here.
+    user.platformRole = 'super_admin'; // nosemgrep: node_username
     await user.save();
     console.log(`Promoted existing account ${email} to super admin.`);
   } else {

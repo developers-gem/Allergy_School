@@ -78,6 +78,11 @@ flutter build appbundle --flavor prod --release --dart-define-from-file=config/p
 
 For release builds, set up signing in `android/app/build.gradle.kts` through your CI's keystore secrets. Never commit a keystore.
 
+## Localisation and fonts
+
+- Strings live in `lib/l10n/app_en.arb` (English only so far). `flutter gen-l10n` (or any build, since `generate: true`) writes `lib/l10n/app_localizations*.dart`. The sign-in, two-step, call, photo and privacy strings use it; other screens still have inline English and move over as they are translated.
+- IBM Plex Sans 2.0.0 is bundled in `assets/fonts` under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`). The TTF files were converted losslessly from the WOFF2 files in the `@ibm/plex-sans` npm package.
+
 ## Structure
 
 - `lib/core/`: configuration, the API client (token refresh, typed failures), session state, routing with deep links, theme tokens, shared widgets, formatting and labels.
@@ -90,3 +95,6 @@ For release builds, set up signing in `android/app/build.gradle.kts` through you
 - Refresh is single-flight. If the server detects that a refresh token was reused, it revokes the session and the app signs out.
 - Android: `FLAG_SECURE` blocks screenshots, `allowBackup` is false, and cleartext traffic is allowed only to the emulator host in debug builds.
 - A push message carries only a type and ids. Opening one loads the notification from the server, which checks access, and then goes to the screen it links to.
+- iOS: a native blur covers the app in the app switcher (`ios/Runner/AppDelegate.swift`); on both platforms a Flutter cover hides the screen whenever the app is not in the foreground (`lib/core/widgets/privacy_cover.dart`).
+- Photos (task attachments) are fetched through short-lived signed URLs, kept in memory only and never written to the device.
+- Two-step sign-in: when an account has it on, sign-in asks for a code from an authenticator app or a recovery code. Setting it up is done on the website.

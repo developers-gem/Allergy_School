@@ -26,6 +26,7 @@ import { errors } from '../utils/api-error.js';
  * @property {z.ZodTypeAny} [params]
  * @property {number} [status] success status (default 200)
  * @property {import('express').RequestHandler[]} [before] extra middleware (e.g. rate limiting)
+ * @property {import('express').RequestHandler} [afterAuth] per-user middleware run once the caller is known (e.g. a per-user rate limit)
  * @property {(ctx: RouteContext) => Promise<unknown>} handler
  *
  * @typedef {object} RouteContext
@@ -88,6 +89,7 @@ export function createModuleRouter(registry) {
     /** @type {import('express').RequestHandler[]} */
     const chain = [...(def.before ?? [])];
     if (def.access !== 'public') chain.push(authenticate);
+    if (def.afterAuth) chain.push(def.afterAuth);
     if (def.access === 'school') {
       chain.push(resolveTenant);
       const perms = [def.permission].flat();

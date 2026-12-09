@@ -20,7 +20,7 @@ export default [
   js.configs.recommended,
   security.configs.recommended,
   {
-    files: ['**/*.js'],
+    files: ['**/*.{js,mjs}'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.node } },
     rules: {
       'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
@@ -34,7 +34,10 @@ export default [
     files: ['**/*.test.js', '**/__tests__/**/*.js', '**/test/**/*.js'],
     languageOptions: { globals: { ...globals.node, ...globals.vitest } },
   },
-  { files: ['server/scripts/**/*.js'], rules: { 'no-console': 'off' } },
+  {
+    files: ['server/scripts/**/*.js', 'scripts/**/*.mjs', 'web/scripts/**/*.mjs'],
+    rules: { 'no-console': 'off' },
+  },
   {
     files: ['web/**/*.{js,jsx}'],
     plugins: { react, 'react-hooks': reactHooks },
@@ -58,7 +61,13 @@ export default [
     },
   },
   {
-    files: ['web/vite.config.js', 'web/playwright.config.js', 'web/e2e/**/*.js'],
+    files: [
+      'web/vite.config.js',
+      'web/playwright.config.js',
+      'web/security-headers.js',
+      'web/e2e/**/*.js',
+      'web/scripts/**/*.mjs',
+    ],
     languageOptions: { globals: { ...globals.node } },
     // Test harness: reads captured mail from the temp directory it created itself.
     rules: { 'security/detect-non-literal-fs-filename': 'off' },

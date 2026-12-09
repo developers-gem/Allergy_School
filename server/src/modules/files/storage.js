@@ -21,6 +21,7 @@ import { safeEqual } from '../../utils/crypto.js';
  * @property {(key: string, bytes: number) => Promise<Buffer>} readHead
  * @property {(key: string) => Promise<string>} sha256
  * @property {(key: string) => Promise<void>} remove
+ * @property {(key: string) => AsyncIterable<Buffer> | Promise<AsyncIterable<Buffer>>} stream the object's bytes
  */
 
 export const newStorageKey = () =>
@@ -191,6 +192,10 @@ async function s3Storage() {
     },
     async remove(key) {
       await client.send(new DeleteObjectCommand({ Bucket, Key: key }));
+    },
+    async stream(key) {
+      const r = await client.send(new GetObjectCommand({ Bucket, Key: key }));
+      return /** @type {AsyncIterable<Buffer>} */ (/** @type {any} */ (r.Body));
     },
   });
 }

@@ -5,6 +5,10 @@ plugins {
 }
 
 android {
+    // The flavours set app_name with resValue, which AGP 9 turns off by default.
+    buildFeatures {
+        resValues = true
+    }
     namespace = "org.allergyschool.allergy_school"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion

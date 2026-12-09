@@ -8,6 +8,8 @@ import 'core/providers.dart';
 import 'core/routing/links.dart';
 import 'core/routing/router.dart';
 import 'core/theme/theme.dart';
+import 'core/widgets/privacy_cover.dart';
+import 'l10n/app_localizations.dart';
 
 class AllergySchoolApp extends ConsumerStatefulWidget {
   const AllergySchoolApp({super.key, this.listenForLinks = true});
@@ -51,10 +53,13 @@ class _AppState extends ConsumerState<AllergySchoolApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Allergy School',
+      onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => PrivacyCover(child: child ?? const SizedBox.shrink()),
     );
   }
 }

@@ -114,14 +114,21 @@ void main() {
       find.byKey(const Key('step-family_contacted')),
       find.textContaining('Family contacted — recorded'),
     );
-    // The step now shows as done in the checklist and in the timeline.
+    // The step now shows as done in the checklist, and then in the timeline further down
+    // (the list builds lazily, so each is checked where it is on screen).
+    expect(find.text('Family contacted'), findsAtLeastNWidgets(1));
     await tester.scrollUntilVisible(
       find.text('Timeline'),
       300,
       scrollable: find.byType(Scrollable).hitTestable().first,
     );
     await tester.pump();
-    expect(find.text('Family contacted'), findsAtLeastNWidgets(2));
+    await tester.scrollUntilVisible(
+      find.text('Family contacted').last,
+      200,
+      scrollable: find.byType(Scrollable).hitTestable().first,
+    );
+    expect(find.text('Family contacted'), findsAtLeastNWidgets(1));
 
     await tapAndWait(
       tester,

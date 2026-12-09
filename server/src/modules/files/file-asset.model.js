@@ -27,9 +27,14 @@ const fileSchema = createSchema(
     sizeBytes: { type: Number, required: true, min: 1 },
     sha256: { type: String, default: null },
     storageKey: { type: String, required: true, immutable: true },
-    status: { type: String, enum: ['pending_upload', 'ready', 'rejected'], default: 'pending_upload' },
+    /** purged: the bytes were deleted under the retention policy; the record stays for the audit trail. */
+    status: {
+      type: String,
+      enum: ['pending_upload', 'ready', 'rejected', 'purged'],
+      default: 'pending_upload',
+    },
     rejectionReason: { type: String, default: null },
-    /** No malware scanner is integrated yet; files are recorded as not scanned. */
+    /** skipped: no scanner configured (FILE_SCAN_PROVIDER=none). Only clean or skipped files are served. */
     scanStatus: { type: String, enum: ['pending', 'clean', 'infected', 'skipped'], default: 'skipped' },
     sensitivity: { type: String, enum: ['clinical', 'general'], default: 'clinical' },
     uploadExpiresAt: { type: Date, required: true },
@@ -42,5 +47,7 @@ fileSchema.plugin(softDelete);
 fileSchema.index({ storageKey: 1 }, { unique: true });
 fileSchema.index({ schoolId: 1, studentId: 1, createdAt: -1 });
 fileSchema.index({ status: 1, uploadExpiresAt: 1 });
+// Label-photo retention (purgeExpiredLabelPhotos): oldest ready photos of one purpose.
+fileSchema.index({ purpose: 1, status: 1, createdAt: 1 });
 
 export const FileAsset = defineModel('FileAsset', fileSchema);

@@ -4,6 +4,7 @@ import { env } from '../../config/env.js';
 import { logger } from '../../utils/logger.js';
 import { RefreshToken } from '../auth/refresh-token.model.js';
 import { DeviceToken } from './device-token.model.js';
+import { decryptField } from '../../utils/field-crypto.js';
 
 /** Shown on the lock screen. It never says what happened, who it is about or which school. */
 export const PUSH_TEXT = { title: 'Allergy School', body: 'You have a new item in Allergy School.' };
@@ -122,12 +123,22 @@ export async function pushNotifications({ schoolId, items }) {
       }),
     );
     const stale = devices.filter((d) => !live.has(d.sessionId)).map((d) => d._id);
+    /** @type {Map<string, string>} */
+    const tokens = new Map();
+    for (const d of devices) {
+      try {
+        tokens.set(String(d._id), decryptField(d.tokenEnc));
+      } catch {
+        stale.push(d._id); // written with a key that was rotated out: the app registers again
+      }
+    }
     let sent = 0;
     for (const item of items) {
       for (const d of devices) {
-        if (String(d.userId) !== String(item.userId) || !live.has(d.sessionId)) continue;
+        const token = tokens.get(String(d._id));
+        if (String(d.userId) !== String(item.userId) || !live.has(d.sessionId) || !token) continue;
         const r = await send({
-          token: d.token,
+          token,
           platform: d.platform,
           data: { type: item.type, notificationId: String(item.notificationId), schoolId: String(schoolId) },
         }).catch(() => /** @type {const} */ ('failed'));

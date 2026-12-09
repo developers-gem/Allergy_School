@@ -106,3 +106,10 @@ class ApiFailure implements Exception {
   @override
   String toString() => 'ApiFailure($code, $status): $message';
 }
+
+/// Thrown by sign-in when the account has two-step sign-in on: the password was right, and
+/// [mfaToken] (valid for five minutes) is exchanged with a code at `POST /auth/mfa/verify`.
+class MfaRequired implements Exception {
+  const MfaRequired(this.mfaToken);
+  final String mfaToken;
+}

@@ -9,6 +9,9 @@ import {
 import { approvedPlanParagraphs, runPlanMaintenance } from '../src/modules/emergency-plans/plans.service.js';
 import { FileAsset } from '../src/modules/files/file-asset.model.js';
 import { signToken } from '../src/modules/files/storage.js';
+import { setScanner } from '../src/modules/files/scanner.js';
+import { purgeExpiredLabelPhotos } from '../src/modules/files/files.service.js';
+import { resetEnvCache } from '../src/config/env.js';
 import { StudentGuardian } from '../src/modules/students/student-guardian.model.js';
 import { outbox } from '../src/services/mailer.js';
 
@@ -653,6 +656,73 @@ describe('documents', () => {
           .post(`/students/${w.kidB.id}/allergies`, { ...peanut, sourceDocumentIds: [ok.id] })
       ).status,
     ).toBe(422);
+  });
+
+  it('blocks files the malware scan flags, and fails closed when the scanner cannot answer', async () => {
+    const w = await world();
+    try {
+      setScanner(async (chunks) => {
+        const parts = [];
+        for await (const c of chunks) parts.push(c);
+        return { result: Buffer.concat(parts).equals(PDF) ? 'infected' : 'clean', signature: 'Test-Sig' };
+      });
+      const bad = await upload(w, w.nurse, w.kidA.id);
+      expect(bad.done.status).toBe(422);
+      expect(bad.done.body.error.message).toMatch(/virus scan/);
+      expect(JSON.stringify(bad.done.body)).not.toContain('Test-Sig');
+      const f = await FileAsset.findOne({ schoolId: w.school._id, _id: bad.id }).lean();
+      expect(f).toMatchObject({ status: 'rejected', scanStatus: 'infected' });
+      expect((await w.as(w.nurse).post(`/files/${bad.id}/download-url`)).status).toBe(409);
+      expect(await AuditLog.countDocuments({ action: 'file.blocked_by_scan' })).toBe(1);
+
+      setScanner(async () => ({ result: 'error' }));
+      const down = await upload(w, w.nurse, w.kidA.id);
+      expect(down.done.status).toBe(503);
+      expect(down.done.body.error.code).toBe('FILE_SCAN_UNAVAILABLE');
+
+      setScanner(async () => ({ result: 'clean' }));
+      const good = await upload(w, w.nurse, w.kidA.id);
+      expect(good.done.body.data).toMatchObject({ status: 'ready', scanStatus: 'clean' });
+    } finally {
+      setScanner(null);
+    }
+  });
+
+  it('retention: label photos are deleted after 30 days; the record stays and is no longer served', async () => {
+    const w = await world();
+    const PNG = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.alloc(64, 1),
+    ]);
+    const photo = await upload(w, w.cafeteria, undefined, {
+      bytes: PNG,
+      mimeType: 'image/png',
+      purpose: 'cafeteria_label',
+    });
+    expect(photo.done.status).toBe(200);
+    const doc = await upload(w, w.nurse, w.kidA.id);
+    expect(await purgeExpiredLabelPhotos(new Date(Date.now() + 29 * 86_400_000))).toBe(0);
+    expect(await purgeExpiredLabelPhotos(new Date(Date.now() + 31 * 86_400_000))).toBe(1);
+    expect((await FileAsset.findOne({ schoolId: w.school._id, _id: photo.id }).lean()).status).toBe('purged');
+    expect((await w.as(w.cafeteria).post(`/files/${photo.id}/download-url`)).status).toBe(409);
+    // Clinical documents are not touched by this rule.
+    expect((await FileAsset.findOne({ schoolId: w.school._id, _id: doc.id }).lean()).status).toBe('ready');
+  });
+
+  it('limits upload starts per person', async () => {
+    const w = await world();
+    process.env.RATE_LIMIT_UPLOAD_PER_MIN = '2';
+    resetEnvCache();
+    try {
+      const codes = [];
+      for (let i = 0; i < 3; i += 1) codes.push((await upload(w, w.nurse, w.kidA.id)).start.status);
+      expect(codes).toEqual([201, 201, 429]);
+      // The limit is per person: a guardian uploading at the same time is not affected.
+      expect((await upload(w, w.famA, w.kidA.id)).start.status).toBe(201);
+    } finally {
+      delete process.env.RATE_LIMIT_UPLOAD_PER_MIN;
+      resetEnvCache();
+    }
   });
 
   it('rejects disguised files, wrong sizes, expired links and replays', async () => {

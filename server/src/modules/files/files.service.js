@@ -7,6 +7,7 @@ import { isClinical, loadStudentForFamily } from '../students/clinical.policy.js
 import { Student } from '../students/student.model.js';
 import { canReadTaskFile } from '../tasks/tasks.service.js';
 import { FileAsset } from './file-asset.model.js';
+import { scanUpload } from './scanner.js';
 import { newStorageKey, sniffMime, storage } from './storage.js';
 
 /** @param {any} f */
@@ -118,7 +119,33 @@ export async function completeUpload(tenant, auth, fileId, req) {
     await f.save();
     throw new ApiError(422, 'FILE_REJECTED', reason);
   }
-  f.set({ status: 'ready', sha256: await store.sha256(f.storageKey), completedAt: new Date() });
+  // Malware scan. Anything but a clean (or deliberately skipped) result means the file is not accepted.
+  const scan = await scanUpload(await store.stream(f.storageKey));
+  if (scan.result === 'infected' || scan.result === 'error') {
+    await store.remove(f.storageKey);
+    const infected = scan.result === 'infected';
+    const message = infected
+      ? 'This file was blocked by the virus scan.'
+      : 'The file could not be checked for viruses. Try again in a few minutes.';
+    f.set({ status: 'rejected', rejectionReason: message, scanStatus: infected ? 'infected' : 'pending' });
+    await f.save();
+    await recordAudit({
+      action: infected ? 'file.blocked_by_scan' : 'file.scan_failed',
+      schoolId: tenant.schoolId,
+      actorId: auth.userId,
+      entity: { type: 'FileAsset', id: f._id },
+      metadata: { purpose: f.purpose },
+      req,
+    });
+    if (infected) throw new ApiError(422, 'FILE_REJECTED', message);
+    throw new ApiError(503, 'FILE_SCAN_UNAVAILABLE', message);
+  }
+  f.set({
+    status: 'ready',
+    scanStatus: scan.result,
+    sha256: await store.sha256(f.storageKey),
+    completedAt: new Date(),
+  });
   await f.save();
   await recordAudit({
     action: 'file.uploaded',
@@ -138,7 +165,8 @@ export async function getFile(tenant, auth, fileId) {
 /** A download URL valid for DOWNLOAD_URL_TTL_SECONDS. Every issue is audited. */
 export async function downloadUrl(tenant, auth, fileId, req) {
   const f = await loadFile(tenant, auth.userId, fileId);
-  if (f.status !== 'ready') throw new ApiError(409, 'FILE_NOT_READY', 'This file is not available.');
+  if (f.status !== 'ready' || !['clean', 'skipped'].includes(f.scanStatus))
+    throw new ApiError(409, 'FILE_NOT_READY', 'This file is not available.');
   const ttl = env().DOWNLOAD_URL_TTL_SECONDS;
   const url = await (
     await storage()
@@ -219,4 +247,26 @@ export async function readLabelImage(tenant, fileId) {
     ]);
   const buffer = await (await storage()).readHead(f.storageKey, f.sizeBytes);
   return { mimeType: f.mimeType, buffer, file: f };
+}
+
+/**
+ * Retention: cafeteria label photos are deleted LABEL_PHOTO_RETENTION_DAYS after upload. The review keeps
+ * the confirmed ingredient text and the decision keeps its snapshot, so no record depends on the photo.
+ */
+export async function purgeExpiredLabelPhotos(now = new Date()) {
+  const cutoff = new Date(now.getTime() - env().LABEL_PHOTO_RETENTION_DAYS * 86_400_000);
+  const old = await FileAsset.find({
+    purpose: 'cafeteria_label',
+    status: 'ready',
+    createdAt: { $lt: cutoff },
+  })
+    .setOptions({ crossTenant: true })
+    .limit(500);
+  const store = await storage();
+  for (const f of old) {
+    await store.remove(f.storageKey).catch(() => {});
+    f.set({ status: 'purged' });
+    await f.save();
+  }
+  return old.length;
 }

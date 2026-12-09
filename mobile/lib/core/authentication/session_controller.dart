@@ -82,11 +82,26 @@ class SessionController extends Notifier<SessionState> {
     }
   }
 
-  /// Signs in. Throws [ApiFailure] (for example `INVALID_CREDENTIALS`) for the form to show.
+  /// Signs in. Throws [ApiFailure] (for example `INVALID_CREDENTIALS`) for the form to show, or
+  /// [MfaRequired] when a code from an authenticator app is needed next ([verifyMfa]).
   Future<void> login(String email, String password) async {
     final tokens = await ref
         .read(apiClientProvider)
         .login(email.trim(), password, deviceLabel: ref.read(deviceLabelProvider));
+    await _loadMe(tokens.user);
+  }
+
+  /// Second sign-in step. Throws [ApiFailure]: `MFA_INVALID` (try again) or
+  /// `MFA_CHALLENGE_EXPIRED` (start again with the password).
+  Future<void> verifyMfa(String mfaToken, {String? code, String? recoveryCode}) async {
+    final tokens = await ref
+        .read(apiClientProvider)
+        .verifyMfa(
+          mfaToken,
+          code: code,
+          recoveryCode: recoveryCode,
+          deviceLabel: ref.read(deviceLabelProvider),
+        );
     await _loadMe(tokens.user);
   }
 

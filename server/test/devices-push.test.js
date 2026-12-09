@@ -79,6 +79,22 @@ describe('mobile devices and push', () => {
     const d = await DeviceToken.findOne({ userId: user._id }).lean();
     expect(d.tokenHash).not.toBe(TOKEN_A);
     expect(d.sessionId).toMatch(/^[0-9a-f-]{36}$/);
+    // The raw token is stored only encrypted.
+    expect(JSON.stringify(d)).not.toContain(TOKEN_A);
+    expect(d.tokenEnc).toMatch(/^enc:v1:/);
+  });
+
+  it('removes the push tokens of a session as soon as it is revoked from another device', async () => {
+    await request(app)
+      .post('/api/v1/me/devices')
+      .set(auth())
+      .send({ token: TOKEN_A, platform: 'android' })
+      .expect(204);
+    const other = await login(app, user);
+    const sessions = await request(app).get('/api/v1/auth/sessions').set(auth(other));
+    const target = sessions.body.data.find((x) => !x.current);
+    await request(app).delete(`/api/v1/auth/sessions/${target.id}`).set(auth(other)).expect(204);
+    expect(await DeviceToken.countDocuments({ userId: user._id })).toBe(0);
   });
 
   it('stops pushing after sign-out, after unregistering, and drops tokens the provider rejects', async () => {

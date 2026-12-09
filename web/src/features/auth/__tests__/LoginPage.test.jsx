@@ -76,4 +76,62 @@ describe('LoginPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /send a new confirmation link/i }));
     expect(await screen.findByText(/a new link has been sent/i)).toBeInTheDocument();
   });
+
+  it('asks for a code from the authenticator app when two-step sign-in is on', async () => {
+    fetchMock.mockImplementation((url) => {
+      const u = String(url);
+      if (u.endsWith('/auth/login'))
+        return Promise.resolve(
+          json(200, { data: { mfaRequired: true, mfaToken: 'challenge-token-0123456789', expiresIn: 300 } }),
+        );
+      if (u.endsWith('/auth/mfa/verify'))
+        return Promise.resolve(
+          json(200, { data: { accessToken: 't', user: { id: 'u1', firstName: 'Ada' } } }),
+        );
+      return Promise.resolve(json(401, { error: { code: 'UNAUTHENTICATED', message: 'x' } }));
+    });
+    renderLogin();
+    await userEvent.type(screen.getByLabelText(/email/i), 'ada@example.test');
+    await userEvent.type(screen.getByLabelText(/^password/i), 'correct horse battery');
+    await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    const code = await screen.findByLabelText(/^code/i);
+    expect(screen.queryByText('Home page')).not.toBeInTheDocument();
+    const submit = screen.getByRole('button', { name: /verify and sign in/i });
+    expect(submit).toBeDisabled();
+    await userEvent.type(code, '12a3456');
+    expect(code).toHaveValue('123456');
+    await userEvent.click(submit);
+    expect(await screen.findByText('Home page')).toBeInTheDocument();
+    const verify = fetchMock.mock.calls.find(([u]) => String(u).endsWith('/auth/mfa/verify'));
+    expect(JSON.parse(verify[1].body)).toEqual({ mfaToken: 'challenge-token-0123456789', code: '123456' });
+  });
+
+  it('an expired second step returns to the password form with the reason', async () => {
+    fetchMock.mockImplementation((url) => {
+      const u = String(url);
+      if (u.endsWith('/auth/login'))
+        return Promise.resolve(
+          json(200, { data: { mfaRequired: true, mfaToken: 'challenge-token-0123456789', expiresIn: 300 } }),
+        );
+      if (u.endsWith('/auth/mfa/verify'))
+        return Promise.resolve(
+          json(401, {
+            error: {
+              code: 'MFA_CHALLENGE_EXPIRED',
+              message: 'Your sign-in has timed out. Enter your password again.',
+            },
+          }),
+        );
+      return Promise.resolve(json(401, { error: { code: 'UNAUTHENTICATED', message: 'x' } }));
+    });
+    renderLogin();
+    await userEvent.type(screen.getByLabelText(/email/i), 'ada@example.test');
+    await userEvent.type(screen.getByLabelText(/^password/i), 'pw');
+    await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /use a recovery code/i }));
+    await userEvent.type(screen.getByLabelText(/recovery code/i), 'ABCD-EFGH');
+    await userEvent.click(screen.getByRole('button', { name: /verify and sign in/i }));
+    expect(await screen.findByText(/your sign-in has timed out/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^password/i)).toBeInTheDocument();
+  });
 });

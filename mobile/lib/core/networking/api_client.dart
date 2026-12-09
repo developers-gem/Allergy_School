@@ -81,6 +81,32 @@ class ApiClient {
         data: {'email': email, 'password': password, 'deviceLabel': ?deviceLabel},
       ),
     );
+    final data = _data(res) as Map<String, dynamic>;
+    // Two-step sign-in: no tokens yet. The caller asks for a code and calls [verifyMfa].
+    if (data['mfaRequired'] == true) throw MfaRequired(data['mfaToken'] as String);
+    final tokens = AuthTokens.fromJson(data);
+    await _accept(tokens);
+    return tokens;
+  }
+
+  /// Second sign-in step: a code from the authenticator app, or a single-use recovery code.
+  Future<AuthTokens> verifyMfa(
+    String mfaToken, {
+    String? code,
+    String? recoveryCode,
+    String? deviceLabel,
+  }) async {
+    final res = await _send(
+      () => _bare.post(
+        '/auth/mfa/verify',
+        data: {
+          'mfaToken': mfaToken,
+          'code': ?code,
+          'recoveryCode': ?recoveryCode,
+          'deviceLabel': ?deviceLabel,
+        },
+      ),
+    );
     final tokens = AuthTokens.fromJson(_data(res) as Map<String, dynamic>);
     await _accept(tokens);
     return tokens;
@@ -215,6 +241,19 @@ class ApiClient {
       _data(await _send(() => _dio.patch<dynamic>(path, data: body)));
 
   Future<dynamic> delete(String path) async => _data(await _send(() => _dio.delete<dynamic>(path)));
+
+  /// Reads bytes from a signed download URL (from `POST /files/:id/download-url`). Like
+  /// [putSigned], the URL may be relative to the API origin and no access token is sent. The
+  /// bytes are kept in memory only; nothing is written to the device's storage.
+  Future<Uint8List> getSigned(String url) async {
+    final res = await _send(
+      () => _uploads.get<List<int>>(
+        _origin.resolve(url).toString(),
+        options: Options(responseType: ResponseType.bytes),
+      ),
+    );
+    return Uint8List.fromList(res.data ?? const []);
+  }
 
   /// Sends bytes to a signed upload URL from `POST /files`. The URL may be relative to the API
   /// origin (local storage in development) or absolute (object storage). It carries its own

@@ -16,6 +16,7 @@ const run = promisify(execFile);
 const SERVER_DIR = resolve(import.meta.dirname, '..');
 const API_PORT = Number(process.env.E2E_API_PORT || 4100);
 // Development-only password for fictional seed accounts in a throwaway database.
+// nosemgrep: node_password -- fictional e2e-only value for an in-memory database
 const SEED_PASSWORD = 'e2e-only-password-not-secret';
 
 const replSet = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
@@ -38,7 +39,7 @@ const env = {
   CORS_ORIGINS: 'http://localhost:4173',
   API_PUBLIC_URL: `http://localhost:${API_PORT}`,
   RATE_LIMIT_AUTH_PER_MIN: '1000',
-  RATE_LIMIT_GENERAL_PER_MIN: '10000',
+  RATE_LIMIT_GENERAL_PER_MIN: process.env.RATE_LIMIT_GENERAL_PER_MIN ?? '10000',
 };
 await run('node', ['scripts/seed-dev.js'], { cwd: SERVER_DIR, env });
 const api = spawn('node', ['src/server.js'], {

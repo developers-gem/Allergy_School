@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   emailOnlySchema,
   loginSchema,
+  mfaVerifySchema,
   refreshSchema,
   registerSchema,
   resetPasswordSchema,
@@ -103,10 +104,32 @@ export function registerAuthRoutes(route, { authLimiter }) {
     body: loginSchema,
     summary: 'Sign in with email and password',
     handler: async ({ body, req, res }) => {
-      const { user, tokens } = await auth.login(body.email, body.password, {
+      const result = await auth.login(body.email, body.password, {
         req,
         deviceLabel: body.deviceLabel,
       });
+      // Two-step sign-in: no tokens yet, only a 5-minute challenge for POST /auth/mfa/verify.
+      if ('mfaToken' in result)
+        return { mfaRequired: true, mfaToken: result.mfaToken, expiresIn: result.expiresIn };
+      return deliverTokens(req, res, result.user, result.tokens);
+    },
+  });
+
+  route({
+    method: 'post',
+    path: '/auth/mfa/verify',
+    access: 'public',
+    tag,
+    before,
+    body: mfaVerifySchema,
+    summary:
+      'Second sign-in step: a 6-digit code from the authenticator app, or a single-use recovery code. Wrong codes count towards account lockout.',
+    handler: async ({ body, req, res }) => {
+      const { user, tokens } = await auth.verifyMfaLogin(
+        body.mfaToken,
+        { code: body.code, recoveryCode: body.recoveryCode },
+        { req, deviceLabel: body.deviceLabel },
+      );
       return deliverTokens(req, res, user, tokens);
     },
   });
@@ -190,9 +213,16 @@ export function registerAuthRoutes(route, { authLimiter }) {
     tag,
     status: 204,
     params: z.object({ sessionId: z.string().uuid() }).strict(),
-    summary: 'Revoke one of your sessions',
-    handler: async ({ auth: a, params }) => {
+    summary: 'Revoke one of your sessions (its push tokens are removed too)',
+    handler: async ({ auth: a, params, req }) => {
       await auth.revokeSession(a.userId, params.sessionId);
+      await recordAudit({
+        action: 'auth.session_revoked',
+        actorId: a.userId,
+        entity: { type: 'User', id: a.userId },
+        metadata: { current: params.sessionId === a.sessionId },
+        req,
+      });
     },
   });
 

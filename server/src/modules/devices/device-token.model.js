@@ -13,8 +13,11 @@ const deviceTokenSchema = createSchema({
   /** The refresh-token family (session) the device registered from. */
   sessionId: { type: String, required: true, index: true },
   platform: { type: String, enum: DEVICE_PLATFORMS, required: true },
-  /** The provider's registration token. Needed to send; never returned by the API or logged. */
-  token: { type: String, required: true, maxlength: 4096 },
+  /**
+   * The provider's registration token, encrypted with the field key (utils/field-crypto.js). Needed to
+   * send; never returned by the API or logged.
+   */
+  tokenEnc: { type: String, required: true, maxlength: 8192 },
   /** SHA-256 of the token, for lookups and the unique index. */
   tokenHash: { type: String, required: true, unique: true },
   lastSeenAt: { type: Date, default: () => new Date() },

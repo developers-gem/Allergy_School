@@ -101,6 +101,7 @@ export const useToast = () => useContext(ToastContext);
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState(/** @type {{ id: number, msg: string, tone: string }[]} */ ([]));
   const push = useCallback((msg, tone = 'success') => {
+    // nosemgrep: node_insecure_random_generator -- a React key for a toast, not a secret
     const id = Date.now() + Math.random();
     setToasts((t) => [...t, { id, msg, tone }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 5000);

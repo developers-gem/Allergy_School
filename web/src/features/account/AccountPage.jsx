@@ -22,15 +22,20 @@ import {
   useToast,
 } from '../../components/ui/index.js';
 import { PasswordStrength } from '../auth/PasswordStrength.jsx';
+import { TwoStepPanel } from './TwoStepPanel.jsx';
 
 export function AccountPage() {
   return (
     <AppShell nav={[]} currentSchool={null}>
-      <PageHeader title="Account & security" description="Your profile, password and signed-in devices." />
+      <PageHeader
+        title="Account & security"
+        description="Your profile, password, two-step sign-in and signed-in devices."
+      />
       <div className="grid gap-6 xl:grid-cols-2">
         <ProfilePanel />
         <PasswordPanel />
       </div>
+      <TwoStepPanel />
       <SessionsPanel />
     </AppShell>
   );

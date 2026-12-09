@@ -1,6 +1,7 @@
 // @ts-check
 import { deviceRegisterSchema, deviceUnregisterSchema } from '@allergy-school/shared';
 import { hashToken } from '../../utils/crypto.js';
+import { encryptField } from '../../utils/field-crypto.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { DeviceToken } from './device-token.model.js';
 
@@ -26,7 +27,7 @@ export function registerDeviceRoutes(route) {
             userId: auth.userId,
             sessionId: auth.sessionId,
             platform: body.platform,
-            token: body.token,
+            tokenEnc: encryptField(body.token),
             lastSeenAt: new Date(),
           },
         },

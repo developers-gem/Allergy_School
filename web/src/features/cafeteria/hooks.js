@@ -38,7 +38,9 @@ export function useRefreshCafeteria(schoolId) {
 export function newIdempotencyKey() {
   const c = globalThis.crypto;
   if (c?.randomUUID) return c.randomUUID().replace(/-/g, '');
-  return Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+  // randomUUID needs a secure context; getRandomValues does not. Never Math.random.
+  const bytes = c.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /**

@@ -28,6 +28,10 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Bundle budget (initial JS and CSS, gzip)
+        run: npm run budget -w web
+      - name: Dependency audit (runtime dependencies)
+        run: npm audit --omit=dev --audit-level=moderate
       - name: Upload web build
         uses: actions/upload-artifact@v4
         with:
@@ -56,7 +60,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: web
       - name: End-to-end and accessibility tests
-        run: npm run e2e -- --trace off
+        run: npm run e2e -w web -- --trace off
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -64,3 +68,145 @@ jobs:
           name: playwright-report
           path: web/playwright-report
           retention-days: 7
+
+  # ---- Mobile (Flutter) -------------------------------------------------------------------------
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Licence check (npm and pub)
+        working-directory: .
+        run: npm ci && npm run licences
+
+  mobile-integration:
+    runs-on: ubuntu-latest
+    needs: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Cache MongoDB test binaries
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-7.0.24
+      - run: npm ci
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - name: Start the seeded API (fictional data, in-memory MongoDB)
+        run: |
+          node server/scripts/e2e-api.js > e2e-api.log 2>&1 &
+          for i in $(seq 1 90); do grep -q Seeded e2e-api.log && exit 0; sleep 1; done
+          cat e2e-api.log; exit 1
+      - name: Integration tests against the API
+        working-directory: mobile
+        env:
+          E2E_API_URL: http://localhost:4100/api/v1
+        run: flutter test test/integration
+
+  android-build:
+    runs-on: ubuntu-latest
+    needs: mobile
+    strategy:
+      matrix:
+        flavor: [dev, prod]
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      # Release builds here are signed with the debug key (see android/app/build.gradle.kts).
+      # Store signing happens on the release machine, with the upload key kept out of CI.
+      - run: flutter build apk --flavor ${{ matrix.flavor }} --release --dart-define-from-file=config/${{ matrix.flavor }}.json
+      - run: flutter build appbundle --flavor ${{ matrix.flavor }} --release --dart-define-from-file=config/${{ matrix.flavor }}.json
+
+  ios-build:
+    runs-on: macos-latest
+    needs: mobile
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      # iOS has a single Runner scheme (no flavours yet); the dev configuration is used.
+      - run: flutter build ios --release --no-codesign --dart-define-from-file=config/dev.json
+
+  # ---- Containers and security scans ------------------------------------------------------------
+  docker:
+    runs-on: ubuntu-latest
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f infra/server.Dockerfile -t allergy-school-api:ci .
+      - run: docker build -f infra/web.Dockerfile -t allergy-school-web:ci .
+
+  semgrep:
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - run: semgrep scan --config p/javascript --config p/nodejsscan --config p/secrets --error --metrics=off
+
+  zap-baseline:
+    runs-on: ubuntu-latest
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Cache MongoDB test binaries
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-7.0.24
+      - run: npm ci && npm run build -w web
+      - name: Start the seeded API and the built web app (with its security headers)
+        run: |
+          node server/scripts/e2e-api.js > e2e-api.log 2>&1 &
+          npm run preview -w web -- --port 4173 --strictPort > preview.log 2>&1 &
+          for i in $(seq 1 90); do grep -q Seeded e2e-api.log && curl -sf localhost:4173 >/dev/null && exit 0; sleep 1; done
+          cat e2e-api.log preview.log; exit 1
+      - name: OWASP ZAP baseline (passive scan)
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: http://localhost:4173
+          rules_file_name: .zap/rules.tsv
+          allow_issue_writing: false

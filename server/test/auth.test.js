@@ -292,7 +292,7 @@ describe('email verification and password reset', () => {
     );
   });
 
-  it('change-password requires the current password and keeps only the current session', async () => {
+  it('change-password requires the current password and replaces every session, the current one too', async () => {
     const user = await createUser();
     const a = await login(app, user);
     const b = await login(app, user);
@@ -304,11 +304,21 @@ describe('email verification and password reset', () => {
     const ok = await api()
       .post('/api/v1/me/change-password')
       .set(bearer(a.accessToken))
+      .set(MOBILE)
       .send({ currentPassword: PASSWORD, newPassword: 'a-brand-new-password-9' });
-    expect(ok.status).toBeLessThan(300);
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.sessionId).not.toBe(a.sessionId);
+    for (const old of [a.refreshToken, b.refreshToken])
+      expect((await api().post('/api/v1/auth/refresh').set(MOBILE).send({ refreshToken: old })).status).toBe(
+        401,
+      );
+    // The old access token is invalid (token version), the new pair works.
+    expect((await api().get('/api/v1/me').set(bearer(a.accessToken))).status).toBe(401);
+    expect((await api().get('/api/v1/me').set(bearer(ok.body.data.accessToken))).status).toBe(200);
     expect(
-      (await api().post('/api/v1/auth/refresh').set(MOBILE).send({ refreshToken: b.refreshToken })).status,
-    ).toBe(401);
+      (await api().post('/api/v1/auth/refresh').set(MOBILE).send({ refreshToken: ok.body.data.refreshToken }))
+        .status,
+    ).toBe(200);
   });
 });
 

@@ -101,8 +101,24 @@ npm run build
 End-to-end and accessibility tests. These start their own in-memory MongoDB, seeded API and web preview, and need Playwright's Chromium (`npx playwright install chromium` once):
 
 ```bash
-npm run e2e -- --trace off
+npm run e2e -w web -- --trace off
 ```
+
+Release checks added in Phase 10:
+
+```bash
+npm run budget -w web
+```
+
+```bash
+npm audit --omit=dev
+```
+
+```bash
+DART=/path/to/flutter/bin/dart npm run licences
+```
+
+CI also runs Semgrep, an OWASP ZAP baseline scan, the Docker image builds, the Flutter checks, the Android builds and an iOS build without signing. See [`docs/phase-10/README.md`](docs/phase-10/README.md) for what was run locally and the results.
 
 The mobile checks (Flutter 3.50 or later) are listed in [`mobile/README.md`](mobile/README.md#checks).
 
@@ -112,4 +128,7 @@ The mobile checks (Flutter 3.50 or later) are listed in [`mobile/README.md`](mob
 - All school data is tenant-scoped. A model query without a `schoolId` filter throws, unless the query is explicitly marked cross-tenant.
 - Every route under `/schools/:schoolId` must declare a permission from the catalog. The router refuses to register it otherwise, and a test checks the full registry.
 - AI features never diagnose, never set severity, and never turn their output into an official record without human review (applies from Phase 5 on).
+- Two-step sign-in (TOTP) is required for platform administrators in production (`PLATFORM_MFA_REQUIRED`) and can be required by a school for its administrators and nurses.
+- Production refuses to start without a malware scanner (`FILE_SCAN_PROVIDER=clamav`, or `FILE_SCAN_OPTIONAL=true` to accept the risk) and a 32-byte `FIELD_ENCRYPTION_KEY`. Keep that key in a secrets manager, apart from database backups: see the [backup and restore runbook](docs/phase-10/backup-restore-runbook.md).
+- Threat model: [`docs/phase-10/threat-model.md`](docs/phase-10/threat-model.md). Release checklist: [`docs/phase-10/release-checklist.md`](docs/phase-10/release-checklist.md).
 - This software makes no claim of compliance with any regulation or certification.

@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { Outlet, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -26,6 +27,7 @@ import {
   SearchInput,
   Select,
   StatusChip,
+  Skeleton,
   TextInput,
   useToast,
 } from '../../components/ui/index.js';
@@ -38,7 +40,9 @@ export function PlatformLayout() {
   if (user?.platformRole !== 'super_admin') return <NotFoundPage />;
   return (
     <AppShell nav={platformNav} currentSchool={null}>
-      <Outlet />
+      <Suspense fallback={<Skeleton className="h-96" />}>
+        <Outlet />
+      </Suspense>
     </AppShell>
   );
 }
@@ -317,7 +321,6 @@ export function PlatformSchoolPage() {
   const [pending, setPending] = useState(/** @type {any} */ (null));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-
   const change = async () => {
     setBusy(true);
     setError(null);
@@ -422,6 +425,24 @@ export function PlatformUsersPage() {
   const [pending, setPending] = useState(/** @type {any} */ (null));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [mfaReset, setMfaReset] = useState(/** @type {any} */ (null));
+  const [reason, setReason] = useState('');
+
+  const resetMfa = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/platform/users/${mfaReset.id}/mfa-reset`, { method: 'POST', body: { reason } });
+      await qc.invalidateQueries({ queryKey: ['platform', 'users'] });
+      toast('Two-step sign-in reset. They were signed out everywhere.');
+      setMfaReset(null);
+      setReason('');
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const change = async () => {
     setBusy(true);
@@ -446,6 +467,7 @@ export function PlatformUsersPage() {
     { key: 'email', header: 'Email', render: (u) => u.email },
     { key: 'status', header: 'Status', render: (u) => <StatusChip status={u.status} /> },
     { key: 'verified', header: 'Email verified', render: (u) => (u.emailVerified ? 'Yes' : 'No') },
+    { key: 'mfa', header: 'Two-step sign-in', render: (u) => (u.mfaEnabled ? 'On' : 'Off') },
     { key: 'lastLoginAt', header: 'Last sign-in', render: (u) => formatDateTime(u.lastLoginAt) },
     {
       key: 'actions',
@@ -454,13 +476,20 @@ export function PlatformUsersPage() {
         u.id === me?.id ? (
           <span className="text-body-sm text-text-muted">You</span>
         ) : (
-          <Button
-            variant={u.status === 'active' ? 'tertiary' : 'secondary'}
-            size="sm"
-            onClick={() => setPending(u)}
-          >
-            {u.status === 'active' ? 'Deactivate' : 'Reactivate'}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant={u.status === 'active' ? 'tertiary' : 'secondary'}
+              size="sm"
+              onClick={() => setPending(u)}
+            >
+              {u.status === 'active' ? 'Deactivate' : 'Reactivate'}
+            </Button>
+            {u.mfaEnabled ? (
+              <Button variant="tertiary" size="sm" onClick={() => setMfaReset(u)}>
+                Reset two-step sign-in
+              </Button>
+            ) : null}
+          </div>
         ),
     },
   ];
@@ -504,6 +533,30 @@ export function PlatformUsersPage() {
         {pending?.status === 'active'
           ? 'They are signed out everywhere and cannot sign in until reactivated.'
           : 'They will be able to sign in again.'}
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={Boolean(mfaReset)}
+        onOpenChange={(o) => {
+          if (!o) {
+            setMfaReset(null);
+            setReason('');
+            setError(null);
+          }
+        }}
+        title={mfaReset ? `Reset two-step sign-in for ${mfaReset.email}?` : ''}
+        confirmLabel="Reset two-step sign-in"
+        tone="danger"
+        loading={busy}
+        error={error}
+        onConfirm={resetMfa}
+      >
+        <p className="mb-3">
+          Only after you have confirmed who they are (for example by calling back the school office). They are
+          signed out everywhere and set it up again at their next sign-in.
+        </p>
+        <FormField label="Reason (recorded in the audit log)" required>
+          <TextInput value={reason} onChange={(e) => setReason(e.target.value)} />
+        </FormField>
       </ConfirmDialog>
     </>
   );

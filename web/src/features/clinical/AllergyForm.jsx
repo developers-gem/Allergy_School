@@ -42,6 +42,7 @@ export function allergyValues(r, { withSource = true } = {}) {
  */
 export function AllergyFields({ value, onChange, errors = {}, showSource = true, family = false }) {
   const set = (patch) => onChange({ ...value, ...patch });
+  // nosemgrep: node_insecure_random_generator -- a DOM id for a datalist, not a secret
   const [listId] = useState(() => `allergens-${Math.random().toString(36).slice(2)}`);
   return (
     <div className="flex flex-col gap-4">

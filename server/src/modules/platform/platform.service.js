@@ -76,3 +76,39 @@ export async function setUserStatus(userId, status, actor) {
   });
   return user;
 }
+
+/**
+ * Clears two-step sign-in for someone who lost their authenticator and recovery codes, and signs
+ * them out everywhere. Only after support has confirmed who they are; the reason is audited.
+ * Platform administrators cannot reset their own.
+ */
+export async function resetUserMfa(userId, reason, actor) {
+  if (String(userId) === actor.userId)
+    throw new ApiError(
+      409,
+      'SELF_MFA_RESET',
+      'Ask another platform administrator to reset your two-step sign-in.',
+    );
+  const user = await User.findById(userId);
+  if (!user) throw errors.notFound('User not found.');
+  if (!user.mfa?.enabled)
+    throw new ApiError(409, 'MFA_NOT_ENABLED', 'Two-step sign-in is not on for this account.');
+  user.set('mfa', {
+    enabled: false,
+    secretEnc: null,
+    recoveryCodeHashes: [],
+    lastStep: null,
+    enabledAt: null,
+  });
+  await user.save();
+  await revokeAllSessions(user._id, 'mfa_reset');
+  await recordAudit({
+    action: 'platform.user_mfa_reset',
+    actorId: actor.userId,
+    entity: { type: 'User', id: user._id },
+    changes: ['mfa'],
+    metadata: { reason },
+    req: actor.req,
+  });
+  return user;
+}

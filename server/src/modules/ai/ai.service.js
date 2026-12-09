@@ -18,6 +18,21 @@ import { getProvider } from './providers/index.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Sliding one-minute windows of AI call times, per person and per school (this API instance only). */
+const windows = new Map();
+function overLimit(key, limit, now) {
+  const recent = (windows.get(key) ?? []).filter((t) => now - t < 60_000);
+  const over = recent.length >= limit;
+  if (!over) recent.push(now);
+  windows.set(key, recent);
+  if (windows.size > 10_000) windows.clear();
+  return over;
+}
+/** Test helper. */
+export function resetAiRateLimits() {
+  windows.clear();
+}
+
 /**
  * @param {{ prompt: PromptModule, school: any, actorId?: any, ctx: any, meta?: any, subject?: { type: string, id: any } }} p
  * @returns {Promise<{ status: string, output: any, aiRun: AiRun }>}
@@ -72,6 +87,18 @@ export async function runAi({ prompt, school, actorId = null, ctx, meta = {}, su
   if (providerName === 'none' || school.settings?.aiEnabled === false) {
     aiRun.status = 'disabled';
     aiRun.errorCode = providerName === 'none' ? 'AI_NOT_CONFIGURED' : 'AI_DISABLED_FOR_SCHOOL';
+    return finish();
+  }
+
+  // Over the limit, the call is skipped and the caller's manual path is used (as when AI is off).
+  const now = Date.now();
+  if (
+    (actorId && overLimit(`user:${actorId}`, e.AI_RATE_LIMIT_USER_PER_MIN, now)) ||
+    overLimit(`school:${school._id}`, e.AI_RATE_LIMIT_SCHOOL_PER_MIN, now)
+  ) {
+    aiRun.status = 'rate_limited';
+    aiRun.errorCode = 'AI_RATE_LIMITED';
+    logger.warn({ task: prompt.task }, 'AI call skipped: rate limit');
     return finish();
   }
 

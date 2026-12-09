@@ -12,6 +12,7 @@
     "typecheck": "tsc -p jsconfig.json --noEmit",
     "build": "node scripts/build-openapi.js",
     "seed:dev": "node --env-file-if-exists=../.env scripts/seed-dev.js",
+    "load-test": "node scripts/load-test.js",
     "create-super-admin": "node --env-file-if-exists=../.env scripts/create-super-admin.js",
     "jobs:plans": "node --env-file-if-exists=../.env scripts/run-plan-maintenance.js"
   },
@@ -42,6 +43,7 @@
     "@types/nodemailer": "^7.0.2",
     "@types/supertest": "^6.0.3",
     "@types/swagger-ui-express": "^4.1.8",
+    "autocannon": "^9.0.0",
     "mongodb-memory-server": "^12.0.0",
     "supertest": "^7.1.4",
     "typescript": "^5.8.3",

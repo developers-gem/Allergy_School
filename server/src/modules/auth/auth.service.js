@@ -1,12 +1,15 @@
 // @ts-check
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { env } from '../../config/env.js';
 import { ApiError, errors } from '../../utils/api-error.js';
 import { hashToken, randomToken } from '../../utils/crypto.js';
+import { decryptField } from '../../utils/field-crypto.js';
+import { base32Encode, verifyTotp } from '../../utils/totp.js';
 import { emails } from '../../services/mailer.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { User } from '../users/user.model.js';
 import { RefreshToken } from './refresh-token.model.js';
+import { DeviceToken } from '../devices/device-token.model.js';
 import { AuthToken } from './auth-token.model.js';
 import { hashPassword, verifyPassword } from './password.service.js';
 import { signAccessToken } from './token.service.js';
@@ -59,42 +62,38 @@ export async function issueTokens(user, opts) {
 }
 
 /** @param {string} email @param {string} password @param {{ req: any, deviceLabel?: string }} ctx */
-export async function login(email, password, ctx) {
+const MFA_CHALLENGE_MS = 5 * 60_000;
+
+/** Count a failed sign-in attempt (password or second step) and lock the account at the limit. */
+async function recordSignInFailure(user, now, req) {
   const e = env();
-  const user = await User.findOne({ email }).select('+passwordHash');
-  const now = new Date();
-  const locked = Boolean(user?.lockedUntil && user.lockedUntil > now);
-  const valid = await verifyPassword(locked ? null : user?.passwordHash, password);
-
-  if (!user || !valid) {
-    if (user && !locked) {
-      const failures = user.failedLoginCount + 1;
-      const lock = failures >= e.LOGIN_MAX_FAILURES;
-      await User.updateOne(
-        { _id: user._id },
-        lock
-          ? {
-              $set: {
-                failedLoginCount: 0,
-                lockedUntil: new Date(now.getTime() + e.LOGIN_LOCK_MINUTES * 60_000),
-              },
-            }
-          : { $set: { failedLoginCount: failures } },
-      );
-      if (lock)
-        await recordAudit({
-          action: 'auth.account_locked',
-          actorId: null,
-          entity: { type: 'User', id: user._id },
-          req: ctx.req,
-        });
-    }
-    throw invalidCredentials();
+  const failures = user.failedLoginCount + 1;
+  const lock = failures >= e.LOGIN_MAX_FAILURES;
+  await User.updateOne(
+    { _id: user._id },
+    lock
+      ? {
+          $set: { failedLoginCount: 0, lockedUntil: new Date(now.getTime() + e.LOGIN_LOCK_MINUTES * 60_000) },
+        }
+      : { $set: { failedLoginCount: failures } },
+  );
+  if (lock) {
+    // A locked account also loses any open second-step challenge.
+    await AuthToken.updateMany(
+      { userId: user._id, purpose: 'mfa_login', usedAt: null },
+      { $set: { usedAt: now } },
+    );
+    await recordAudit({
+      action: 'auth.account_locked',
+      actorId: null,
+      entity: { type: 'User', id: user._id },
+      req,
+    });
   }
-  if (user.status !== 'active') throw invalidCredentials();
-  if (!user.emailVerifiedAt)
-    throw new ApiError(403, 'EMAIL_NOT_VERIFIED', 'Confirm your email address before signing in.');
+}
 
+async function completeSignIn(user, ctx, metadata = {}) {
+  const now = new Date();
   await User.updateOne(
     { _id: user._id },
     { $set: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: now } },
@@ -104,17 +103,140 @@ export async function login(email, password, ctx) {
     action: 'auth.login',
     actorId: user._id,
     entity: { type: 'User', id: user._id },
-    metadata: { client: clientType(ctx.req) },
+    metadata: { client: clientType(ctx.req), ...metadata },
     req: ctx.req,
   });
   return { user, tokens };
 }
 
-async function revokeFamily(familyId, reason) {
-  await RefreshToken.updateMany(
-    { familyId, revokedAt: null },
-    { $set: { revokedAt: new Date(), revokeReason: reason } },
+/**
+ * Password sign-in. With two-step sign-in on, no tokens are issued yet: the caller gets a
+ * short-lived challenge to exchange, with a code, at POST /auth/mfa/verify.
+ * @returns {Promise<{ user: any, tokens: any } | { mfaToken: string, expiresIn: number }>}
+ */
+export async function login(email, password, ctx) {
+  const user = await User.findOne({ email }).select('+passwordHash');
+  const now = new Date();
+  const locked = Boolean(user?.lockedUntil && user.lockedUntil > now);
+  const valid = await verifyPassword(locked ? null : user?.passwordHash, password);
+
+  if (!user || !valid) {
+    if (user && !locked) await recordSignInFailure(user, now, ctx.req);
+    throw invalidCredentials();
+  }
+  if (user.status !== 'active') throw invalidCredentials();
+  if (!user.emailVerifiedAt)
+    throw new ApiError(403, 'EMAIL_NOT_VERIFIED', 'Confirm your email address before signing in.');
+
+  if (user.mfa?.enabled) {
+    const mfaToken = await createAuthToken(user._id, 'mfa_login', MFA_CHALLENGE_MS);
+    return { mfaToken, expiresIn: MFA_CHALLENGE_MS / 1000 };
+  }
+  return completeSignIn(user, ctx, { mfa: 'none' });
+}
+
+const mfaInvalid = () =>
+  new ApiError(401, 'MFA_INVALID', 'The code is not correct. Check your authenticator app and try again.');
+
+/**
+ * Second sign-in step: a code from the authenticator app, or a single-use recovery code.
+ * Wrong codes count towards the same lockout as wrong passwords. A code is accepted once only.
+ * @param {string} mfaToken @param {{ code?: string, recoveryCode?: string }} answer
+ */
+export async function verifyMfaLogin(mfaToken, answer, ctx) {
+  const now = new Date();
+  const challenge = await AuthToken.findOne({
+    tokenHash: hashToken(mfaToken),
+    purpose: 'mfa_login',
+    usedAt: null,
+    expiresAt: { $gt: now },
+  }).lean();
+  if (!challenge)
+    throw new ApiError(
+      401,
+      'MFA_CHALLENGE_EXPIRED',
+      'Your sign-in has timed out. Enter your password again.',
+    );
+  const user = await User.findById(challenge.userId).select(
+    '+mfa.secretEnc +mfa.recoveryCodeHashes +mfa.lastStep',
   );
+  if (!user || user.status !== 'active' || !user.mfa?.enabled || !user.mfa.secretEnc)
+    throw invalidCredentials();
+  if (user.lockedUntil && user.lockedUntil > now) throw invalidCredentials();
+
+  let method = null;
+  if (answer.code) {
+    const step = verifyTotp(decryptField(user.mfa.secretEnc), answer.code, {
+      now: now.getTime(),
+      notAfterStep: user.mfa.lastStep ?? null,
+    });
+    if (step !== null) {
+      // Conditional update: two requests racing with the same code cannot both pass.
+      const res = await User.updateOne(
+        { _id: user._id, $or: [{ 'mfa.lastStep': null }, { 'mfa.lastStep': { $lt: step } }] },
+        { $set: { 'mfa.lastStep': step } },
+      );
+      if (res.modifiedCount === 1) method = 'totp';
+    }
+  } else if (answer.recoveryCode) {
+    const hash = hashToken(normaliseRecoveryCode(answer.recoveryCode));
+    const res = await User.updateOne(
+      { _id: user._id, 'mfa.recoveryCodeHashes': hash },
+      { $pull: { 'mfa.recoveryCodeHashes': hash } },
+    );
+    if (res.modifiedCount === 1) method = 'recovery_code';
+  }
+  if (!method) {
+    await recordSignInFailure(user, now, ctx.req);
+    throw mfaInvalid();
+  }
+  const used = await AuthToken.updateOne({ _id: challenge._id, usedAt: null }, { $set: { usedAt: now } });
+  if (used.modifiedCount !== 1)
+    throw new ApiError(
+      401,
+      'MFA_CHALLENGE_EXPIRED',
+      'Your sign-in has timed out. Enter your password again.',
+    );
+  if (method === 'recovery_code') {
+    await recordAudit({
+      action: 'auth.mfa_recovery_code_used',
+      actorId: user._id,
+      entity: { type: 'User', id: user._id },
+      metadata: { remaining: Math.max(0, (user.mfa.recoveryCodeHashes?.length ?? 1) - 1) },
+      req: ctx.req,
+    });
+  }
+  return completeSignIn(user, ctx, { mfa: method });
+}
+
+/** Recovery codes are shown as xxxx-xxxx; accept them with any case, spaces or dashes. */
+export const normaliseRecoveryCode = (code) => code.toUpperCase().replace(/[^A-Z2-7]/g, '');
+
+/** Ten new single-use recovery codes. Returns the codes (shown once) and their hashes (stored). */
+export function newRecoveryCodes() {
+  const codes = Array.from({ length: 10 }, () => {
+    const raw = base32Encode(randomBytes(5)); // 8 characters
+    return `${raw.slice(0, 4)}-${raw.slice(4)}`;
+  });
+  return { codes, hashes: codes.map((c) => hashToken(normaliseRecoveryCode(c))) };
+}
+
+/**
+ * End every session (refresh-token family) matching the filter and remove the push tokens registered
+ * under those sessions, so a signed-out device stops receiving pushes at once.
+ * @returns {Promise<number>} the number of sessions ended
+ */
+async function endSessions(filter, reason) {
+  const live = { ...filter, revokedAt: null };
+  const families = await RefreshToken.distinct('familyId', live);
+  if (!families.length) return 0;
+  await RefreshToken.updateMany(live, { $set: { revokedAt: new Date(), revokeReason: reason } });
+  await DeviceToken.deleteMany({ sessionId: { $in: families } });
+  return families.length;
+}
+
+async function revokeFamily(familyId, reason) {
+  await endSessions({ familyId }, reason);
 }
 
 /** Rotate a refresh token. A reused (already rotated or revoked) token revokes its whole session. */
@@ -168,19 +290,12 @@ export async function logout({ rawToken, sessionId, userId }) {
     const doc = await RefreshToken.findOne({ tokenHash: hashToken(rawToken) }).lean();
     if (doc) await revokeFamily(doc.familyId, 'logout');
   }
-  if (sessionId && userId)
-    await RefreshToken.updateMany(
-      { familyId: sessionId, userId, revokedAt: null },
-      { $set: { revokedAt: new Date(), revokeReason: 'logout' } },
-    );
+  if (sessionId && userId) await endSessions({ familyId: sessionId, userId }, 'logout');
 }
 
 /** Revoke every session and invalidate every outstanding access token. */
 export async function revokeAllSessions(userId, reason) {
-  await RefreshToken.updateMany(
-    { userId, revokedAt: null },
-    { $set: { revokedAt: new Date(), revokeReason: reason } },
-  );
+  await endSessions({ userId }, reason);
   await User.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } });
 }
 
@@ -211,11 +326,7 @@ export async function listSessions(userId, currentSessionId) {
 }
 
 export async function revokeSession(userId, familyId) {
-  const result = await RefreshToken.updateMany(
-    { userId, familyId, revokedAt: null },
-    { $set: { revokedAt: new Date(), revokeReason: 'user_revoked' } },
-  );
-  if (!result.matchedCount) throw errors.notFound('Session not found.');
+  if (!(await endSessions({ userId, familyId }, 'user_revoked'))) throw errors.notFound('Session not found.');
 }
 
 /** Issue a single-use email token, invalidating earlier unused tokens of the same purpose. */
@@ -320,19 +431,33 @@ export async function resetPassword(raw, password, req) {
   await emails.passwordChanged(user.email);
 }
 
-/** Change password: other sessions are revoked; the current session gets a fresh access token. */
+/**
+ * Change password. Every session ends, including the current one, and the caller gets a new session
+ * (a new refresh-token family) for the same client, so a refresh token copied before the change is useless.
+ * Push tokens registered for the old session move to the new one.
+ */
 export async function changePassword(userId, currentSessionId, currentPassword, newPassword, req) {
   const user = await User.findById(userId).select('+passwordHash');
   if (!user || !(await verifyPassword(user.passwordHash, currentPassword))) {
     throw new ApiError(400, 'INVALID_PASSWORD', 'Your current password is incorrect.');
   }
+  const current = await RefreshToken.findOne({ userId, familyId: currentSessionId })
+    .sort({ createdAt: -1 })
+    .lean();
   user.passwordHash = await hashPassword(newPassword);
   user.tokenVersion += 1;
   await user.save();
-  await RefreshToken.updateMany(
-    { userId, familyId: { $ne: currentSessionId }, revokedAt: null },
-    { $set: { revokedAt: new Date(), revokeReason: 'password_changed' } },
-  );
+  const pushTokens = await DeviceToken.find({ sessionId: currentSessionId }).lean();
+  await endSessions({ userId }, 'password_changed');
+  const tokens = await issueTokens(user, {
+    req,
+    client: current?.client,
+    deviceLabel: current?.deviceLabel,
+  });
+  if (pushTokens.length)
+    await DeviceToken.insertMany(
+      pushTokens.map(({ _id, ...d }) => ({ ...d, sessionId: tokens.sessionId, lastSeenAt: new Date() })),
+    );
   await recordAudit({
     action: 'auth.password_changed',
     actorId: user._id,
@@ -340,9 +465,5 @@ export async function changePassword(userId, currentSessionId, currentPassword, 
     req,
   });
   await emails.passwordChanged(user.email);
-  return signAccessToken({
-    userId: String(user._id),
-    sessionId: currentSessionId,
-    tokenVersion: user.tokenVersion,
-  });
+  return { user, tokens };
 }

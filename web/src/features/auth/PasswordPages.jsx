@@ -68,7 +68,7 @@ export function ResetPasswordPage() {
     const v = validate(resetPasswordSchema, { token, password });
     const errs = v.ok ? {} : { ...v.errors };
     // eslint-disable-next-line security/detect-possible-timing-attacks -- client-side confirmation of the user's own input
-    if (password !== confirm) errs.confirm = 'The passwords do not match.';
+    if (password !== confirm) errs.confirm = 'The passwords do not match.'; // nosemgrep: node_timing_attack
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setBusy(true);

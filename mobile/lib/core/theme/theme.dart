@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'tokens.dart';
 
-/// IBM Plex Sans when installed on the device; otherwise the platform sans-serif.
+/// IBM Plex Sans, bundled in assets/fonts under the SIL Open Font License 1.1.
 const _font = 'IBM Plex Sans';
 
 ThemeData buildTheme() {

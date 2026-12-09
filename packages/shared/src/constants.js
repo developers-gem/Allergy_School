@@ -139,7 +139,14 @@ export const AI_TASKS = [
   'task_blockers',
   'task_priorities',
 ];
-export const AI_RUN_STATUSES = ['succeeded', 'failed', 'rejected_validation', 'refused', 'disabled'];
+export const AI_RUN_STATUSES = [
+  'succeeded',
+  'failed',
+  'rejected_validation',
+  'refused',
+  'disabled',
+  'rate_limited',
+];
 
 // ---- Phase 6: notifications, messaging, training, plan questions, translations ----------------
 /**

@@ -48,7 +48,7 @@ import { registerFileRoutes, registerLocalStorageRoutes } from './modules/files/
 export function createApp(options = {}) {
   const e = env();
   const app = express();
-  app.disable('x-powered-by');
+  app.disable('x-powered-by'); // nosemgrep: helmet_header_x_powered_by -- disabled here
   app.set('trust proxy', e.TRUST_PROXY);
 
   app.use(requestId);
@@ -64,7 +64,33 @@ export function createApp(options = {}) {
       autoLogging: { ignore: (req) => req.url?.startsWith('/api/v1/health') ?? false },
     }),
   );
-  app.use(helmet());
+  // The API answers JSON only, so its policy forbids everything a document could load or embed.
+  // nosemgrep: helmet_header_check_csp, helmet_header_referrer_policy -- both set below
+  const apiHeaders = helmet({
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'none'"],
+        formAction: ["'none'"],
+      },
+    },
+    strictTransportSecurity: e.isProduction ? { maxAge: 31_536_000, includeSubDomains: true } : false,
+    referrerPolicy: { policy: 'no-referrer' },
+    crossOriginResourcePolicy: { policy: 'same-site' },
+  });
+  // Development API docs (Swagger UI) get their own, looser headers below.
+  app.use((req, res, next) => (req.path.startsWith('/api/docs') ? next() : apiHeaders(req, res, next)));
+  app.use((_req, res, next) => {
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    next();
+  });
+  // School and health data must never sit in browser, proxy or service-worker caches.
+  app.use('/api/v1', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   app.use(
     cors({
       origin: (origin, cb) => cb(null, !origin || e.corsOrigins.includes(origin)),
@@ -133,6 +159,7 @@ export function createApp(options = {}) {
   app.get('/api/v1/openapi.json', (_req, res) => res.json(openapi));
   if (e.apiDocsEnabled) {
     // Swagger UI needs inline scripts/styles; relax CSP for this path only.
+    // nosemgrep: helmet_feature_disabled -- docs are off in production (apiDocsEnabled)
     app.use('/api/docs', helmet({ contentSecurityPolicy: false }), swaggerUi.serve, swaggerUi.setup(openapi));
   }
 

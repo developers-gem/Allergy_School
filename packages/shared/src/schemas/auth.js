@@ -62,3 +62,26 @@ export const deviceRegisterSchema = z
   })
   .strict();
 export const deviceUnregisterSchema = z.object({ token: z.string().trim().min(20).max(4096) }).strict();
+
+// ---- Two-step sign-in (TOTP) ---------------------------------------------------------------
+export const totpCodeSchema = z
+  .string()
+  .regex(/^\d{6}$/, 'Enter the 6-digit code from your authenticator app.');
+export const recoveryCodeSchema = z.string().trim().min(8).max(20);
+export const mfaVerifySchema = z
+  .object({
+    mfaToken: z.string().min(20).max(200),
+    code: totpCodeSchema.optional(),
+    recoveryCode: recoveryCodeSchema.optional(),
+    deviceLabel: deviceLabelSchema.optional(),
+  })
+  .strict()
+  .refine((v) => Boolean(v.code) !== Boolean(v.recoveryCode), {
+    message: 'Enter either a code from your app or a recovery code.',
+    path: ['code'],
+  });
+export const mfaSetupSchema = z.object({ password: z.string().min(1).max(PASSWORD_MAX_LENGTH) }).strict();
+export const mfaCodeSchema = z.object({ code: totpCodeSchema }).strict();
+export const mfaDisableSchema = z
+  .object({ password: z.string().min(1).max(PASSWORD_MAX_LENGTH), code: totpCodeSchema })
+  .strict();

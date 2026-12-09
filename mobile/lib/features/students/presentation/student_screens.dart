@@ -10,6 +10,7 @@ import '../../../core/routing/school_scope.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/blocks.dart';
 import '../../../core/widgets/states.dart';
+import '../../../core/widgets/phone_link.dart';
 import '../../home/presentation/home_screen.dart';
 
 /// Students this person may see (the server applies classroom scope).
@@ -249,12 +250,7 @@ class _Contacts extends StatelessWidget {
       child: Column(
         children: [
           for (final c in contacts)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(c.s('name')),
-              subtitle: Text(c.s('relationship')),
-              trailing: SelectableText(c.s('phone')),
-            ),
+            ContactTile(name: c.s('name'), relationship: c.s('relationship'), phone: c.s('phone')),
         ],
       ),
     );

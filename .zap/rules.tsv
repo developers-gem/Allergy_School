@@ -1,0 +1,4 @@
+10038	FAIL	Content Security Policy header must be present
+10020	FAIL	Anti-clickjacking header must be present
+10021	FAIL	X-Content-Type-Options must be present
+10055	WARN	style-src keeps unsafe-inline for Radix dialogs (documented in web/security-headers.js)

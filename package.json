@@ -20,7 +20,8 @@
     "dev:server": "npm run dev -w server",
     "seed:dev": "npm run seed:dev -w server",
     "dev:web": "npm run dev -w web",
-    "e2e": "npm run e2e -w web"
+    "e2e": "npm run e2e -w web",
+    "licences": "node scripts/licence-check.mjs"
   },
   "devDependencies": {
     "eslint": "^9.32.0",
@@ -32,6 +33,11 @@
   "config": {
     "mongodbMemoryServer": {
       "version": "7.0.24"
+    }
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^15.0.3"
     }
   }
 }

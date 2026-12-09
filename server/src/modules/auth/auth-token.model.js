@@ -2,10 +2,10 @@
 import mongoose from 'mongoose';
 import { createSchema, defineModel } from '../../db/base-schema.js';
 
-/** Single-use, hashed, expiring tokens for email verification and password reset. */
+/** Single-use, hashed, expiring tokens: email verification, password reset and the second sign-in step. */
 const authTokenSchema = createSchema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-  purpose: { type: String, enum: ['verify_email', 'reset_password'], required: true },
+  purpose: { type: String, enum: ['verify_email', 'reset_password', 'mfa_login'], required: true },
   tokenHash: { type: String, required: true, unique: true },
   expiresAt: { type: Date, required: true },
   usedAt: { type: Date, default: null },

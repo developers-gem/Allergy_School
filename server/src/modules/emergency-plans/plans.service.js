@@ -6,7 +6,7 @@ import { logger } from '../../utils/logger.js';
 import { notifyPermission } from '../notifications/notifications.service.js';
 import { ApiError, errors } from '../../utils/api-error.js';
 import { recordAudit } from '../audit/audit.service.js';
-import { assertAttachable, purgeAbandonedUploads } from '../files/files.service.js';
+import { assertAttachable, purgeAbandonedUploads, purgeExpiredLabelPhotos } from '../files/files.service.js';
 import { School } from '../schools/school.model.js';
 import { EmergencyPlan, EmergencyPlanVersion } from './plan.model.js';
 import { planParagraphs } from './domain/emergency-guide.js';
@@ -486,7 +486,8 @@ export async function runPlanMaintenance(now = new Date()) {
     }
   }
   const purgedUploads = await purgeAbandonedUploads(now);
-  return { expired, reminded, purgedUploads };
+  const purgedLabelPhotos = await purgeExpiredLabelPhotos(now);
+  return { expired, reminded, purgedUploads, purgedLabelPhotos };
 }
 
 /** Hourly in-process schedule (disabled in tests; see PLAN_JOBS_ENABLED). */
@@ -494,7 +495,8 @@ export function schedulePlanMaintenance() {
   const run = () =>
     runPlanMaintenance()
       .then((r) => {
-        if (r.expired || r.reminded || r.purgedUploads) logger.info(r, 'Plan maintenance');
+        if (r.expired || r.reminded || r.purgedUploads || r.purgedLabelPhotos)
+          logger.info(r, 'Plan maintenance');
       })
       .catch((err) => logger.error({ err: { message: err.message } }, 'Plan maintenance failed'));
   const first = setTimeout(run, 30_000);

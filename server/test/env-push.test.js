@@ -14,6 +14,8 @@ const production = {
   S3_ACCESS_KEY_ID: 'id',
   S3_SECRET_ACCESS_KEY: 'secret',
   AI_PROVIDER: 'none',
+  FILE_SCAN_PROVIDER: 'clamav',
+  FIELD_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
 };
 
 describe('push configuration', () => {
@@ -39,5 +41,21 @@ describe('push configuration', () => {
 
   it('accepts production with push off', () => {
     expect(loadEnv(production).PUSH_PROVIDER).toBe('none');
+  });
+});
+
+describe('production security settings', () => {
+  it('requires a malware scanner unless running without one is chosen explicitly', () => {
+    expect(() => loadEnv({ ...production, FILE_SCAN_PROVIDER: 'none' })).toThrow(/FILE_SCAN_PROVIDER/);
+    expect(
+      loadEnv({ ...production, FILE_SCAN_PROVIDER: 'none', FILE_SCAN_OPTIONAL: 'true' }).FILE_SCAN_PROVIDER,
+    ).toBe('none');
+  });
+
+  it('requires a 32-byte field encryption key', () => {
+    expect(() => loadEnv({ ...production, FIELD_ENCRYPTION_KEY: '' })).toThrow(/FIELD_ENCRYPTION_KEY/);
+    expect(() => loadEnv({ ...production, FIELD_ENCRYPTION_KEY: 'c2hvcnQ=' })).toThrow(
+      /FIELD_ENCRYPTION_KEY/,
+    );
   });
 });

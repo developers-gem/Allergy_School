@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -p jsconfig.json --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "budget": "node scripts/bundle-budget.mjs",
+    "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
     "@allergy-school/shared": "*",
@@ -23,9 +25,12 @@
     "@radix-ui/react-visually-hidden": "^1.2.16",
     "@tanstack/react-query": "^5.108.7",
     "lucide-react": "^1.89.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^7.18.7"
+    "react-router-dom": "^7.18.7",
+    "workbox-window": "^7.4.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -40,10 +45,13 @@
     "@vitejs/plugin-react": "^6.3.1",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "glob": "^15.0.3",
     "jsdom": "^31.0.1",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.2",
-    "vitest": "^4.1.12"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^4.1.12",
+    "workbox-build": "^7.4.1"
   },
   "config": {
     "mongodbMemoryServer": {

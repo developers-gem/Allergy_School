@@ -13,6 +13,7 @@ process.env.STORAGE_LOCAL_DIR ??= (await import('node:fs')).mkdtempSync(
 const { resetEnvCache } = await import('../src/config/env.js');
 resetEnvCache();
 const { outbox } = await import('../src/services/mailer.js');
+const { resetAiRateLimits } = await import('../src/modules/ai/ai.service.js');
 
 beforeAll(async () => {
   if (mongoose.connection.readyState !== 1) await mongoose.connect(process.env.MONGODB_URI);
@@ -22,6 +23,7 @@ beforeEach(async () => {
   const collections = await mongoose.connection.db.collections();
   await Promise.all(collections.map((c) => c.deleteMany({})));
   outbox.length = 0;
+  resetAiRateLimits();
 });
 afterAll(async () => {
   await mongoose.disconnect();

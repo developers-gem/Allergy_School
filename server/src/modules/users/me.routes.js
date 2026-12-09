@@ -1,7 +1,18 @@
 // @ts-check
-import { changePasswordSchema, resolvePermissions, updateMeSchema } from '@allergy-school/shared';
+import {
+  changePasswordSchema,
+  mfaCodeSchema,
+  mfaDisableSchema,
+  mfaSetupSchema,
+  resolvePermissions,
+  updateMeSchema,
+} from '@allergy-school/shared';
 import { recordAudit } from '../audit/audit.service.js';
 import { changePassword } from '../auth/auth.service.js';
+import { deliverTokens } from '../auth/auth.routes.js';
+import * as mfa from '../auth/mfa.service.js';
+import { userLimiter } from '../../middleware/rate-limit.js';
+import { env } from '../../config/env.js';
 import { SchoolMembership } from '../memberships/membership.model.js';
 import { School } from '../schools/school.model.js';
 import { Role } from '../roles/role.model.js';
@@ -49,6 +60,7 @@ async function myMemberships(userId) {
 
 /** @param {(def: import('../../http/route.js').RouteDef) => void} route */
 export function registerMeRoutes(route) {
+  const mfaLimit = userLimiter(() => env().RATE_LIMIT_AUTH_PER_MIN, 'mfa');
   const tag = 'Me';
   route({
     method: 'get',
@@ -109,15 +121,67 @@ export function registerMeRoutes(route) {
     access: 'user',
     tag,
     body: changePasswordSchema,
-    summary: 'Change your password (other sessions are signed out; returns a new access token)',
-    handler: async ({ auth, body, req }) => ({
-      accessToken: await changePassword(
+    summary:
+      'Change your password. Every session ends; this client gets a new session (new access and refresh tokens, delivered as at sign-in).',
+    handler: async ({ auth, body, req, res }) => {
+      const { user, tokens } = await changePassword(
         auth.userId,
         auth.sessionId,
         body.currentPassword,
         body.newPassword,
         req,
-      ),
+      );
+      return deliverTokens(req, res, user, tokens);
+    },
+  });
+
+  // ---- Two-step sign-in -----------------------------------------------------------------------
+  // Password and code checks here are rate limited like sign-in.
+  route({
+    method: 'post',
+    path: '/me/mfa/setup',
+    access: 'user',
+    tag,
+    afterAuth: mfaLimit,
+    body: mfaSetupSchema,
+    summary:
+      'Start two-step sign-in: confirm your password and get a new key for an authenticator app (not on until confirmed with a code)',
+    handler: ({ auth, body, req }) => mfa.startMfaSetup(auth.userId, body.password, req),
+  });
+  route({
+    method: 'post',
+    path: '/me/mfa/enable',
+    access: 'user',
+    tag,
+    afterAuth: mfaLimit,
+    body: mfaCodeSchema,
+    summary:
+      'Turn two-step sign-in on with a code from the app. Returns ten single-use recovery codes, shown once.',
+    handler: async ({ auth, body, req }) => {
+      const { user, recoveryCodes } = await mfa.enableMfa(auth.userId, body.code, req);
+      return { user: publicUser(user), recoveryCodes };
+    },
+  });
+  route({
+    method: 'post',
+    path: '/me/mfa/disable',
+    access: 'user',
+    tag,
+    afterAuth: mfaLimit,
+    body: mfaDisableSchema,
+    summary: 'Turn two-step sign-in off (password and a current code). Platform administrators cannot.',
+    handler: async ({ auth, body, req }) => ({
+      user: publicUser(await mfa.disableMfa(auth.userId, body.password, body.code, req)),
     }),
+  });
+  route({
+    method: 'post',
+    path: '/me/mfa/recovery-codes',
+    access: 'user',
+    tag,
+    afterAuth: mfaLimit,
+    body: mfaCodeSchema,
+    summary: 'Replace the recovery codes (the old ones stop working). Needs a current code.',
+    handler: ({ auth, body, req }) => mfa.regenerateRecoveryCodes(auth.userId, body.code, req),
   });
 }

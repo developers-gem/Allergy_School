@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { useMemo } from 'react';
 import { Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -5,7 +6,7 @@ import { api } from '../../lib/api.js';
 import { SchoolContext, makeCan } from '../../lib/school.jsx';
 import { schoolNav } from '../../lib/navigation.js';
 import { AppShell } from '../../components/layout/AppShell.jsx';
-import { ErrorState, InlineAlert } from '../../components/ui/index.js';
+import { ErrorState, InlineAlert, Skeleton } from '../../components/ui/index.js';
 import { FullPageLoading } from '../routing.jsx';
 import { NotificationBell } from '../notifications/NotificationBell.jsx';
 import { useLiveUpdates } from '../../lib/realtime.js';
@@ -48,7 +49,9 @@ export function SchoolLayout() {
             administrator joins.
           </InlineAlert>
         ) : null}
-        <Outlet />
+        <Suspense fallback={<Skeleton className="h-96" />}>
+          <Outlet />
+        </Suspense>
       </AppShell>
     </SchoolContext.Provider>
   );
