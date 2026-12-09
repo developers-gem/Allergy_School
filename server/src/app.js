@@ -27,6 +27,7 @@ import { registerStudentRoutes } from './modules/students/students.routes.js';
 import { registerStudentRecordRoutes } from './modules/students/record.routes.js';
 import { registerAllergyRoutes } from './modules/allergies/allergies.routes.js';
 import { registerPlanRoutes } from './modules/emergency-plans/plans.routes.js';
+import { registerCafeteriaRoutes } from './modules/cafeteria/cafeteria.routes.js';
 import { registerFileRoutes, registerLocalStorageRoutes } from './modules/files/files.routes.js';
 
 /**
@@ -98,6 +99,7 @@ export function createApp(options = {}) {
   registerAllergyRoutes(route);
   registerPlanRoutes(route);
   registerFileRoutes(route);
+  registerCafeteriaRoutes(route);
   if (e.STORAGE_DRIVER === 'local') registerLocalStorageRoutes(app);
   app.use('/api/v1', router);
 

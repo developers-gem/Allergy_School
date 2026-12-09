@@ -13,7 +13,7 @@ export function fileView(f) {
   return {
     id: String(f._id),
     purpose: f.purpose,
-    studentId: String(f.studentId),
+    studentId: f.studentId ? String(f.studentId) : null,
     filename: f.filename,
     mimeType: f.mimeType,
     sizeBytes: f.sizeBytes,
@@ -34,6 +34,8 @@ const cleanName = (name) =>
 /** Clinical staff with the student in scope, or the person who uploaded the file. */
 async function canReadFile(tenant, userId, f) {
   if (String(f.ownerId) === String(userId)) return true;
+  // Label photos hold product packaging only, so any cafeteria reviewer in the school may open them.
+  if (f.purpose === 'cafeteria_label') return tenant.permissions.has('cafeteria.review');
   if (!isClinical(tenant)) return false;
   const s = await Student.findOne({ schoolId: tenant.schoolId, _id: f.studentId }).lean();
   return Boolean(s && canAccessStudent(tenant, s));
@@ -47,7 +49,9 @@ async function loadFile(tenant, userId, fileId) {
 
 /** Start an upload: records metadata and returns a short-lived URL for the bytes. */
 export async function createUpload(tenant, auth, body, req) {
-  if (isClinical(tenant)) {
+  if (body.purpose === 'cafeteria_label') {
+    if (!tenant.permissions.has('cafeteria.review')) throw errors.forbidden();
+  } else if (isClinical(tenant)) {
     const s = await Student.findOne({ schoolId: tenant.schoolId, _id: body.studentId }).lean();
     if (!s || !canAccessStudent(tenant, s)) throw errors.notFound('Student not found.');
   } else {
@@ -61,7 +65,7 @@ export async function createUpload(tenant, auth, body, req) {
     schoolId: tenant.schoolId,
     ownerId: auth.userId,
     purpose: body.purpose,
-    studentId: body.studentId,
+    studentId: body.studentId ?? null,
     filename: cleanName(body.filename),
     mimeType: body.mimeType,
     sizeBytes: body.sizeBytes,
@@ -188,4 +192,24 @@ export async function purgeAbandonedUploads(now = new Date()) {
     await f.save();
   }
   return stale.length;
+}
+
+/**
+ * Bytes of a ready label photo, for the AI service. Only `cafeteria_label` files, re-checked
+ * against the stored size and type.
+ * @returns {Promise<{ mimeType: string, buffer: Buffer, file: any }>}
+ */
+export async function readLabelImage(tenant, fileId) {
+  const f = await FileAsset.findOne({
+    schoolId: tenant.schoolId,
+    _id: fileId,
+    purpose: 'cafeteria_label',
+    status: 'ready',
+  });
+  if (!f)
+    throw errors.validation([
+      { location: 'body', path: 'imageFileId', message: 'Upload the label photo again.' },
+    ]);
+  const buffer = await (await storage()).readHead(f.storageKey, f.sizeBytes);
+  return { mimeType: f.mimeType, buffer, file: f };
 }

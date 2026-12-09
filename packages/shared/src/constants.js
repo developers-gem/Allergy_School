@@ -79,7 +79,7 @@ export const PLAN_SECTION_KEYS = [
 export const PLAN_REVIEW_REMINDER_DAYS = 30;
 
 // ---- Files ------------------------------------------------------------------------------------
-export const FILE_PURPOSES = ['allergy_document', 'plan_document'];
+export const FILE_PURPOSES = ['allergy_document', 'plan_document', 'cafeteria_label'];
 export const FILE_MIME_TYPES = ['application/pdf', 'image/png', 'image/jpeg'];
 export const FILE_MAX_BYTES = 10 * 1024 * 1024;
 
@@ -95,3 +95,35 @@ export function allergenKey(label) {
     .replace(/^_+|_+$/g, '')
     .slice(0, 80);
 }
+
+// ---- Cafeteria (Phase 5) --------------------------------------------------------------------------
+export const MEAL_PERIODS = ['breakfast', 'lunch', 'snack', 'event'];
+export const LABEL_SOURCES = ['photo', 'pasted', 'manual'];
+/** Label photos: images only, smaller than general documents. */
+export const LABEL_MIME_TYPES = ['image/png', 'image/jpeg'];
+export const LABEL_MAX_BYTES = 5 * 1024 * 1024;
+export const INGREDIENT_REVIEW_STATUSES = ['ready_for_review', 'confirmed', 'decided', 'escalated'];
+export const MATCH_KINDS = ['ingredient', 'synonym', 'contains', 'cross_contact', 'uncertain'];
+export const MATCH_SOURCES = ['deterministic', 'ai', 'both'];
+/**
+ * The five cafeteria outcomes. None of them certifies food as safe: the most favourable outcome
+ * only records that no listed allergen was found in the information a person reviewed.
+ */
+export const CAFETERIA_DECISIONS = [
+  'no_allergen_identified',
+  'potential_allergen',
+  'further_verification',
+  'unable_to_determine',
+  'escalated_to_nurse',
+];
+/** Labels shown to people. They must never say the food is "safe" (see the wording test). */
+export const CAFETERIA_DECISION_LABELS = {
+  no_allergen_identified: 'No listed allergen found in the reviewed information',
+  potential_allergen: 'Potential allergen — do not serve to affected students',
+  further_verification: 'Needs further verification before serving',
+  unable_to_determine: 'Unable to determine from the information available',
+  escalated_to_nurse: 'Escalated to the school nurse',
+};
+export const ESCALATION_STATUSES = ['none', 'open', 'acknowledged', 'resolved'];
+export const AI_TASKS = ['ingredient_extraction'];
+export const AI_RUN_STATUSES = ['succeeded', 'failed', 'rejected_validation', 'refused', 'disabled'];

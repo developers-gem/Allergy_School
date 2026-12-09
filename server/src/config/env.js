@@ -60,9 +60,20 @@ const schema = z.object({
   DOWNLOAD_URL_TTL_SECONDS: int(60),
   /** Hourly plan expiry and review reminders inside the API process. */
   PLAN_JOBS_ENABLED: z.enum(['true', 'false', '']).optional(),
+  /**
+   * AI provider for draft-only assistance. mock: deterministic fixtures (development, test, CI).
+   * openai: an OpenAI-compatible Responses API. none: AI is off platform-wide. Production refuses mock.
+   */
+  AI_PROVIDER: z.enum(['mock', 'openai', 'none']).optional(),
+  AI_OPENAI_BASE_URL: z.string().url().default('https://api.openai.com/v1'),
+  AI_OPENAI_API_KEY: z.string().optional().default(''),
+  AI_OPENAI_MODEL: z.string().optional().default(''),
+  AI_TIMEOUT_MS: int(30000),
+  /** Largest model response accepted, in bytes. Anything bigger is rejected unread. */
+  AI_MAX_OUTPUT_BYTES: int(65536),
 });
 
-/** @typedef {z.infer<typeof schema> & { isProduction: boolean, isTest: boolean, corsOrigins: string[], apiDocsEnabled: boolean, planJobsEnabled: boolean }} Env */
+/** @typedef {z.infer<typeof schema> & { isProduction: boolean, isTest: boolean, corsOrigins: string[], apiDocsEnabled: boolean, planJobsEnabled: boolean, aiProvider: 'mock'|'openai'|'none' }} Env */
 
 /**
  * Parse and validate process.env. Fails fast at boot with the names (never values) of invalid variables.
@@ -85,6 +96,9 @@ export function loadEnv(source = process.env) {
     if (env.STORAGE_DRIVER !== 's3') missing.push('STORAGE_DRIVER=s3');
     if (env.STORAGE_DRIVER === 's3' && (!env.S3_BUCKET || !env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY))
       missing.push('S3_BUCKET/S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY');
+    if (env.AI_PROVIDER === 'mock') missing.push('AI_PROVIDER=openai or none (mock is not allowed)');
+    if (env.AI_PROVIDER === 'openai' && (!env.AI_OPENAI_API_KEY || !env.AI_OPENAI_MODEL))
+      missing.push('AI_OPENAI_API_KEY/AI_OPENAI_MODEL');
     if (missing.length) throw new Error(`Production configuration incomplete: ${missing.join(', ')}`);
   }
   return {
@@ -96,6 +110,7 @@ export function loadEnv(source = process.env) {
       .filter(Boolean),
     apiDocsEnabled: env.ENABLE_API_DOCS ? env.ENABLE_API_DOCS === 'true' : !isProduction,
     planJobsEnabled: env.PLAN_JOBS_ENABLED ? env.PLAN_JOBS_ENABLED === 'true' : env.NODE_ENV !== 'test',
+    aiProvider: env.AI_PROVIDER ?? (isProduction ? 'none' : 'mock'),
   };
 }
 

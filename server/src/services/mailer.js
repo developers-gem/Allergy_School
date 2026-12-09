@@ -111,6 +111,16 @@ export const emails = {
       ],
     }),
   /** Deliberately generic: no student, allergen or family details. */
+  escalationOpened: (to, schoolName, url) =>
+    sendMail({
+      to,
+      subject: 'A cafeteria review needs the nurse',
+      heading: 'A cafeteria review needs the nurse',
+      paragraphs: [
+        `Cafeteria staff at ${schoolName} escalated a food review to the nurse. Sign in to see it.`,
+      ],
+      action: { label: 'Open escalations', url },
+    }),
   reviewWaiting: (to, schoolName, url) =>
     sendMail({
       to,

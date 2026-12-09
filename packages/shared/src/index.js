@@ -4,3 +4,4 @@ export * from './constants.js';
 export * from './schemas/auth.js';
 export * from './schemas/students.js';
 export * from './schemas/clinical.js';
+export * from './schemas/cafeteria.js';

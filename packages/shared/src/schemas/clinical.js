@@ -7,6 +7,8 @@ import {
   FILE_MAX_BYTES,
   FILE_MIME_TYPES,
   FILE_PURPOSES,
+  LABEL_MAX_BYTES,
+  LABEL_MIME_TYPES,
   PLAN_SECTION_KEYS,
   RECORDED_SEVERITY_LEVELS,
 } from '../constants.js';
@@ -223,9 +225,30 @@ export const planRejectionSchema = z.object({ reason: required(500) }).strict();
 export const fileCreateSchema = z
   .object({
     purpose: enumOf(FILE_PURPOSES),
-    studentId: idSchema,
+    /** Required for student documents; not used for cafeteria label photos. */
+    studentId: idSchema.optional(),
     filename: required(200),
     mimeType: enumOf(FILE_MIME_TYPES),
     sizeBytes: z.number().int().min(1).max(FILE_MAX_BYTES, 'Files can be up to 10 MB.'),
   })
-  .strict();
+  .strict()
+  .superRefine((v, ctx) => {
+    if (v.purpose === 'cafeteria_label') {
+      if (v.studentId)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['studentId'],
+          message: 'Label photos are not linked to a student.',
+        });
+      if (!LABEL_MIME_TYPES.includes(v.mimeType))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['mimeType'],
+          message: 'Choose a PNG or JPEG photo of the label.',
+        });
+      if (v.sizeBytes > LABEL_MAX_BYTES)
+        ctx.addIssue({ code: 'custom', path: ['sizeBytes'], message: 'Label photos can be up to 5 MB.' });
+    } else if (!v.studentId) {
+      ctx.addIssue({ code: 'custom', path: ['studentId'], message: 'Choose the student.' });
+    }
+  });

@@ -10,7 +10,18 @@ const fileSchema = createSchema(
   {
     ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     purpose: { type: String, enum: FILE_PURPOSES, required: true },
-    studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
+    /** Required for student documents; cafeteria label photos are not linked to a student. */
+    studentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Student',
+      default: null,
+      required: [
+        function () {
+          return /** @type {any} */ (this).purpose !== 'cafeteria_label';
+        },
+        'A student is required.',
+      ],
+    },
     filename: { type: String, required: true, trim: true, maxlength: 200 },
     mimeType: { type: String, enum: FILE_MIME_TYPES, required: true },
     sizeBytes: { type: Number, required: true, min: 1 },
