@@ -27,6 +27,7 @@ import { useFamilyStudent, useRefreshClinical } from './hooks.js';
 import { ClinicalChip, RecordedSeverity } from './labels.jsx';
 import { PlanView } from './PlanView.jsx';
 import { PlanQuestionsPanel, TranslatedPlanPanel } from '../family/FamilyPlanPanels.jsx';
+import { FamilyIncidentsPanel } from '../incidents/FamilyIncidentsPanel.jsx';
 
 const KIND_LABEL = { add: 'Add an allergy', update: 'Change an allergy', remove: 'Remove an allergy' };
 
@@ -190,6 +191,7 @@ export function ChildDetailPage() {
 
       {d.plan.current ? <TranslatedPlanPanel studentId={studentId} /> : null}
       {d.plan.current && can('planQuestion.ask') ? <PlanQuestionsPanel studentId={studentId} /> : null}
+      <FamilyIncidentsPanel studentId={studentId} />
 
       <Panel title="Your updates" padded={false}>
         {d.changeRequests.length === 0 ? (

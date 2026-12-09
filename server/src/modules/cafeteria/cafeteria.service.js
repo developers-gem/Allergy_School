@@ -615,7 +615,7 @@ async function transition({ schoolId, decisionId, from, set, action, actorId, re
   const d = await CafeteriaDecision.findOneAndUpdate(
     { schoolId, _id: decisionId, 'escalation.status': { $in: from } },
     { $set: { ...set, updatedBy: actorId } },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   if (!d) {
     const exists = await CafeteriaDecision.exists({

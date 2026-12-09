@@ -12,6 +12,7 @@ import { SchoolSubscription } from '../src/modules/schools/subscription.model.js
 import { SchoolMembership } from '../src/modules/memberships/membership.model.js';
 import { hashPassword } from '../src/modules/auth/password.service.js';
 import { Classroom, Department, StudentGroup } from '../src/modules/structure/structure.models.js';
+import { EmergencyDrill } from '../src/modules/incidents/incident.models.js';
 import { Student } from '../src/modules/students/student.model.js';
 import { StudentGuardian } from '../src/modules/students/student-guardian.model.js';
 import { allergyRecordInputSchema, planApprovalSchema, planDraftInputSchema } from '@allergy-school/shared';
@@ -376,6 +377,14 @@ try {
     }
   }
   console.log('  training      1 fictional course (3 questions), assigned to teachers and cafeteria');
+
+  // One upcoming fictional drill for Room 21 (no incidents are seeded: they are real-world records).
+  await upsert(
+    EmergencyDrill,
+    { classroomId: room5._id, scenario: 'Lunch-time allergy response (FICTIONAL)' },
+    { scheduledFor: addDays(localDate(school.timezone), 14), createdBy: users.nurse._id },
+  );
+  console.log('  drills        1 scheduled fictional drill for Room 21');
   console.log('  structure     1 department, 2 classrooms, 1 group; 4 fictional students; teacher → Room 21');
   console.log(`Seeded "${school.name}" (${school.id}). All accounts use SEED_PASSWORD.`);
 } finally {

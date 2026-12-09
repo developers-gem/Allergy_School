@@ -100,7 +100,7 @@ export async function markRead(schoolId, userId, notificationId) {
   const n = await Notification.findOneAndUpdate(
     { schoolId, userId, _id: notificationId },
     { $set: { readAt: new Date() } },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   if (!n) throw errors.notFound('Notification not found.');
   return notificationView(n);

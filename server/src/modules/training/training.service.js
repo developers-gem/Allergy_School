@@ -294,7 +294,7 @@ export async function cancelAssignment({ schoolId, assignmentId, actorId, req })
   const a = await TrainingAssignment.findOneAndUpdate(
     { schoolId, _id: assignmentId, cancelledAt: null },
     { $set: { cancelledAt: new Date(), updatedBy: actorId } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!a) throw errors.notFound('Assignment not found.');
   await recordAudit({

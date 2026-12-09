@@ -236,7 +236,7 @@ async function consumeAuthToken(raw, purpose) {
   const doc = await AuthToken.findOneAndUpdate(
     { tokenHash: hashToken(raw), purpose, usedAt: null, expiresAt: { $gt: now } },
     { $set: { usedAt: now } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!doc) throw new ApiError(400, 'INVALID_TOKEN', 'This link is invalid or has expired.');
   return doc;

@@ -1,4 +1,5 @@
 // @ts-check
+import { Incident } from '../incidents/incident.models.js';
 import { schoolParams } from '../../http/route.js';
 import { errors } from '../../utils/api-error.js';
 import { AllergyRecord } from '../allergies/allergy-record.model.js';
@@ -19,12 +20,14 @@ import { PlanTranslation } from '../translations/plan-translation.model.js';
  */
 async function childOverview(schoolId, userId, link, student) {
   const scope = { schoolId, studentId: student._id };
-  const [plan, version, allergies, openUpdates, questions] = await Promise.all([
+  const [plan, version, allergies, openUpdates, questions, incidents] = await Promise.all([
     EmergencyPlan.findOne(scope).lean(),
     currentApprovedVersion(schoolId, student._id),
     AllergyRecord.countDocuments({ ...scope, verificationStatus: 'verified' }),
     AllergyChangeRequest.countDocuments({ ...scope, submittedBy: userId, status: 'submitted' }),
     PlanQuestion.find({ ...scope, askedBy: userId }, { status: 1 }).lean(),
+    // Recorded incidents only once emergency mode ended (never while active).
+    Incident.find({ ...scope, status: { $in: ['ended', 'signed'] } }, { status: 1 }).lean(),
   ]);
   const translations = version
     ? await PlanTranslation.find(
@@ -56,6 +59,10 @@ async function childOverview(schoolId, userId, link, student) {
       answered: questions.filter((q) => q.status === 'released').length,
     },
     translations: translations.map((t) => t.language).sort(),
+    incidents: {
+      inReview: incidents.filter((i) => i.status === 'ended').length,
+      reviewed: incidents.filter((i) => i.status === 'signed').length,
+    },
   };
 }
 

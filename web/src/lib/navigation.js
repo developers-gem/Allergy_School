@@ -1,6 +1,8 @@
 // @ts-check
 import {
+  AlarmClock,
   Bell,
+  Siren,
   BookOpenCheck,
   Building2,
   MessageCircleQuestion,
@@ -63,6 +65,8 @@ export function schoolNav(base, can, roles) {
           label: 'Plan questions',
           icon: MessageCircleQuestion,
         },
+        can('incident.report') && { to: `${base}/incidents`, label: 'Incidents', icon: Siren },
+        can('drill.read') && { to: `${base}/drills`, label: 'Drills', icon: AlarmClock },
         can('escalation.resolve') && {
           to: `${base}/cafeteria/escalations`,
           label: 'Cafeteria escalations',

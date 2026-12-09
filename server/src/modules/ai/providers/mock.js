@@ -26,6 +26,7 @@ export async function generateStructured(req) {
   if (override) return override(req);
   if (req.task === 'plan_answer') return planAnswer(req.meta ?? {});
   if (req.task === 'plan_translation') return planTranslation(req.meta ?? {});
+  if (req.task === 'incident_report') return incidentReport(req.meta ?? {});
   const { allergenTerms = [], text = '', hasImage = false } = req.meta ?? {};
   if (hasImage && !text) {
     return {
@@ -110,6 +111,68 @@ function planTranslation({ paragraphs = [], language = 'xx' }) {
     rawText: JSON.stringify({
       paragraphs: paragraphs.map((p) => ({ id: p.pid, text: `[${language}] ${p.text}` })),
       reviewNotes: ['Development provider: this is not a real translation.'],
+    }),
+  };
+}
+
+const PHRASE = {
+  started: 'emergency mode was started',
+  epinephrine_given: 'staff recorded that epinephrine was given',
+  emergency_services_called: 'staff recorded that emergency services were called',
+  family_contacted: 'staff recorded that the family was contacted',
+  nurse_arrived: 'staff recorded that the nurse arrived',
+  handover: 'staff recorded a handover',
+  note: 'a note was recorded',
+  correction: 'a correction was recorded',
+  ended: 'emergency mode was ended',
+};
+const SECTION_OF = {
+  started: 'timeline',
+  note: 'overview',
+  correction: 'timeline',
+  ended: 'outcome',
+};
+
+/**
+ * One cited sentence per timeline entry, grouped into sections, plus missing-information prompts
+ * for steps that were not recorded. Purely mechanical: it restates entries, it judges nothing.
+ */
+function incidentReport({ events = [] }) {
+  const sections = new Map();
+  for (const e of events) {
+    const key = SECTION_OF[e.type] ?? 'actions_taken';
+    const details = [
+      e.device ? `device: ${e.device}` : '',
+      e.to ? `to: ${e.to}` : '',
+      e.text ? `"${e.text}"` : '',
+    ]
+      .filter(Boolean)
+      .join('; ');
+    const text = `At ${e.time}, ${PHRASE[e.type] ?? 'an entry was recorded'}${details ? ` (${details})` : ''}.`;
+    if (!sections.has(key)) sections.set(key, []);
+    sections.get(key).push({ text, eventIds: [e.id] });
+  }
+  const has = (t) => events.some((e) => e.type === t);
+  const missingInformation = [
+    has('family_contacted') ? '' : 'Whether and when the family was contacted is not recorded.',
+    has('nurse_arrived') ? '' : 'Whether the nurse attended is not recorded.',
+    'What the child ate or touched before the incident is not recorded.',
+  ].filter(Boolean);
+  return {
+    model: 'mock-1',
+    rawText: JSON.stringify({
+      sections: [...sections].map(([key, sentences]) => ({ key, sentences })),
+      followUps: events.length
+        ? [
+            {
+              category: 'review_documentation',
+              text: 'Check the recorded times against the accounts of the staff involved.',
+              eventIds: [events[0].id],
+            },
+          ]
+        : [],
+      missingInformation,
+      reviewNotes: ['Development provider: sentences restate the timeline entries mechanically.'],
     }),
   };
 }

@@ -53,6 +53,12 @@ function toApiError(err) {
       'TRANSLATION_LOCKED',
       'An approved translation cannot be edited. Start a new translation.',
     );
+  if (err?.name === 'IncidentRecordLockedError')
+    return new ApiError(
+      409,
+      'INCIDENT_RECORD_LOCKED',
+      'This incident record cannot be changed. Add an addendum.',
+    );
   if (err?.name === 'DecisionImmutableError')
     return new ApiError(409, 'DECISION_LOCKED', 'Cafeteria decisions cannot be changed. Start a new review.');
   if (err?.name === 'PlanVersionImmutableError')

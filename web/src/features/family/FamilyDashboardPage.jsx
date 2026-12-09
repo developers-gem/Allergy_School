@@ -114,6 +114,13 @@ export function FamilyDashboardPage() {
                         {c.translations.length ? (
                           <li>Plan available in: {c.translations.map(languageName).join(', ')}</li>
                         ) : null}
+                        {c.incidents?.inReview || c.incidents?.reviewed ? (
+                          <li>
+                            {c.incidents.inReview + c.incidents.reviewed} incident
+                            {c.incidents.inReview + c.incidents.reviewed === 1 ? '' : 's'} recorded at school
+                            {c.incidents.inReview ? ` · ${c.incidents.inReview} being reviewed` : ''}
+                          </li>
+                        ) : null}
                       </ul>
                     </Panel>
                   );

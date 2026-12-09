@@ -7,10 +7,11 @@ import { streamEvents } from './api.js';
 export const liveKeys = {
   notifications: (schoolId) => ['notifications', schoolId],
   messages: (schoolId) => ['messages', schoolId],
+  incidents: (schoolId) => ['incidents', schoolId],
 };
 
 /**
- * Keep notifications and messages fresh while a school is open. The stream only says that
+ * Keep notifications, messages and incidents fresh while a school is open. The stream only says that
  * something changed; data is refetched through the API. Reconnects with backoff; if the browser
  * cannot stream, the screens still refresh on navigation and focus.
  * @param {string} schoolId
@@ -25,6 +26,7 @@ export function useLiveUpdates(schoolId) {
       delay = 2000;
       if (event === 'notification') qc.invalidateQueries({ queryKey: liveKeys.notifications(schoolId) });
       if (event === 'message') qc.invalidateQueries({ queryKey: liveKeys.messages(schoolId) });
+      if (event === 'incident') qc.invalidateQueries({ queryKey: liveKeys.incidents(schoolId) });
     };
     (async () => {
       while (!controller.signal.aborted) {

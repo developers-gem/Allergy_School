@@ -169,6 +169,9 @@ export const PERMISSIONS = [
     description: 'Review and finalize incident reports',
     sensitive: true,
   },
+  // Drills
+  { key: 'drill.read', module: 'incidents', description: 'View scheduled and recorded emergency drills' },
+  { key: 'drill.manage', module: 'incidents', description: 'Schedule and record emergency drills' },
   // Analytics and operations
   { key: 'analytics.read', module: 'analytics', description: 'View aggregate school analytics' },
   {
@@ -191,6 +194,7 @@ const ALL_STAFF_COMMON = [
   'guide.acknowledge',
   'briefing.receive',
   'incident.report',
+  'drill.read',
   'task.update_own',
 ];
 
@@ -228,6 +232,7 @@ export const SYSTEM_ROLES = {
       'staffPlanQuestion.ask',
       'staffPlanQuestion.approve',
       'incident.review',
+      'drill.manage',
       'analytics.read',
       'insights.generate',
       'task.manage',
@@ -260,6 +265,7 @@ export const SYSTEM_ROLES = {
       'staffPlanQuestion.ask',
       'staffPlanQuestion.approve',
       'incident.review',
+      'drill.manage',
     ],
   },
   teacher: {

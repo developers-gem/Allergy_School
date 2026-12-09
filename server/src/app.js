@@ -34,6 +34,7 @@ import { registerTrainingRoutes } from './modules/training/training.routes.js';
 import { registerPlanQuestionRoutes } from './modules/plan-questions/plan-questions.routes.js';
 import { registerTranslationRoutes } from './modules/translations/translations.routes.js';
 import { registerFamilyRoutes } from './modules/family/family.routes.js';
+import { registerIncidentRoutes } from './modules/incidents/incidents.routes.js';
 import { registerCafeteriaRoutes } from './modules/cafeteria/cafeteria.routes.js';
 import { registerFileRoutes, registerLocalStorageRoutes } from './modules/files/files.routes.js';
 
@@ -114,6 +115,7 @@ export function createApp(options = {}) {
   registerPlanQuestionRoutes(route);
   registerTranslationRoutes(route);
   registerFamilyRoutes(route);
+  registerIncidentRoutes(route);
   if (e.STORAGE_DRIVER === 'local') registerLocalStorageRoutes(app);
   app.use('/api/v1', router);
 

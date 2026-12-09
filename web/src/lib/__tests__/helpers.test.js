@@ -53,6 +53,13 @@ describe('schoolNav', () => {
     expect(labels(nav)).not.toContain('Training admin');
     expect(labels(schoolNav('/s/1', () => true, ['school_admin']))).toContain('Training admin');
   });
+  it('shows incidents to anyone who reports them and drills to staff who can see them', () => {
+    const cafeteria = new Set(['school.read', 'incident.report', 'drill.read']);
+    const nav = schoolNav('/s/1', (...p) => p.every((x) => cafeteria.has(x)), ['cafeteria']);
+    expect(labels(nav)).toEqual(expect.arrayContaining(['Incidents', 'Drills']));
+    const guardian = schoolNav('/s/1', () => true, ['guardian']);
+    expect(labels(guardian)).not.toContain('Incidents');
+  });
   it('shows everything to an administrator', () => {
     const nav = schoolNav('/s/1', () => true, ['school_admin']);
     expect(labels(nav)).toEqual(

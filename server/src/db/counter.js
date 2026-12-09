@@ -17,7 +17,7 @@ export async function nextReference(schoolId, prefix, year, session) {
   const c = await Counter.findOneAndUpdate(
     { schoolId, key },
     { $inc: { seq: 1 } },
-    { upsert: true, new: true, session: session ?? null },
+    { upsert: true, returnDocument: 'after', session: session ?? null },
   );
   return `${key}-${String(c.seq).padStart(6, '0')}`;
 }

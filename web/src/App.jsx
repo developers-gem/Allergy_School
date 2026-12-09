@@ -41,6 +41,10 @@ import { CoursePage } from './features/training/CoursePage.jsx';
 import { CompletionPage } from './features/training/CompletionPage.jsx';
 import { TrainingAdminPage } from './features/training/TrainingAdminPage.jsx';
 import { PlanQuestionsPage } from './features/plan-questions/PlanQuestionsPage.jsx';
+import { IncidentsPage } from './features/incidents/IncidentsPage.jsx';
+import { IncidentPage } from './features/incidents/IncidentPage.jsx';
+import { EmergencyPage } from './features/incidents/EmergencyPage.jsx';
+import { DrillsPage } from './features/incidents/DrillsPage.jsx';
 import { PlanQuestionPage } from './features/plan-questions/PlanQuestionPage.jsx';
 import { TranslationReviewPage } from './features/translations/TranslationReviewPage.jsx';
 import { FamilyDashboardPage } from './features/family/FamilyDashboardPage.jsx';
@@ -103,6 +107,10 @@ export function AppRoutes() {
           <Route path="training/courses/:courseId" element={<CoursePage />} />
           <Route path="training/completions/:completionId" element={<CompletionPage />} />
           <Route path="training/manage/*" element={<TrainingAdminPage />} />
+          <Route path="incidents" element={<IncidentsPage />} />
+          <Route path="incidents/:incidentId" element={<IncidentPage />} />
+          <Route path="emergency/:incidentId" element={<EmergencyPage />} />
+          <Route path="drills" element={<DrillsPage />} />
           <Route path="plan-questions" element={<PlanQuestionsPage />} />
           <Route path="plan-questions/:questionId" element={<PlanQuestionPage />} />
           <Route path="translations/:translationId" element={<TranslationReviewPage />} />

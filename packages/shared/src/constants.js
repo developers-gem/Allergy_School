@@ -125,7 +125,7 @@ export const CAFETERIA_DECISION_LABELS = {
   escalated_to_nurse: 'Escalated to the school nurse',
 };
 export const ESCALATION_STATUSES = ['none', 'open', 'acknowledged', 'resolved'];
-export const AI_TASKS = ['ingredient_extraction', 'plan_answer', 'plan_translation'];
+export const AI_TASKS = ['ingredient_extraction', 'plan_answer', 'plan_translation', 'incident_report'];
 export const AI_RUN_STATUSES = ['succeeded', 'failed', 'rejected_validation', 'refused', 'disabled'];
 
 // ---- Phase 6: notifications, messaging, training, plan questions, translations ----------------
@@ -169,6 +169,26 @@ export const NOTIFICATION_TYPES = {
     title: 'Training needs renewal',
     body: 'A training completion expires soon or has expired.',
   },
+  incident_started: {
+    title: 'An emergency was started',
+    body: 'A staff member started emergency mode. Open the incident to follow it.',
+  },
+  incident_needs_report: {
+    title: 'An incident needs a report',
+    body: 'An incident was recorded and is waiting for a reviewed report.',
+  },
+  incident_recorded: {
+    title: 'The school recorded an incident',
+    body: 'The school will contact you and may share a reviewed summary.',
+  },
+  incident_summary_shared: {
+    title: 'The school shared an incident summary',
+    body: 'Sign in to read the summary the school shared with you.',
+  },
+  drill_overdue: {
+    title: 'An emergency drill is overdue',
+    body: 'A scheduled drill has not been recorded yet.',
+  },
 };
 export const NOTIFICATION_TYPE_KEYS = Object.keys(NOTIFICATION_TYPES);
 export const NOTIFICATION_CHANNELS = ['inApp', 'email'];
@@ -200,3 +220,57 @@ export const PLAN_QUESTION_STATUSES = ['submitted', 'drafted', 'released', 'clos
 export const PLAN_TRANSLATION_STATUSES = ['draft', 'approved', 'released', 'superseded'];
 /** Fidelity checks run on every translated paragraph; a failure blocks approval until edited or overridden. */
 export const FIDELITY_CHECKS = ['numbers', 'medications', 'contacts', 'dates'];
+
+// ---- Phase 7: emergencies, incidents and drills ------------------------------------------------
+export const INCIDENT_CATEGORIES = [
+  'emergency_response',
+  'allergy_incident',
+  'suspected_exposure',
+  'near_miss',
+  'cafeteria',
+  'other',
+];
+/** active: emergency mode is running; ended: waiting for a signed report; signed: official record. */
+export const INCIDENT_STATUSES = ['active', 'ended', 'signed'];
+export const INCIDENT_MODES = ['live', 'retrospective'];
+/**
+ * Append-only timeline entries. `started` and `ended` are written by the server; a mistake is
+ * fixed with a `correction` that points at the entry it corrects, never by editing it.
+ */
+export const INCIDENT_EVENT_TYPES = [
+  'started',
+  'epinephrine_given',
+  'emergency_services_called',
+  'family_contacted',
+  'nurse_arrived',
+  'handover',
+  'note',
+  'correction',
+  'ended',
+];
+export const INCIDENT_RECORDABLE_EVENT_TYPES = INCIDENT_EVENT_TYPES.filter(
+  (t) => t !== 'started' && t !== 'ended',
+);
+/** Report sections, in order. Titles are what people see. */
+export const INCIDENT_REPORT_SECTIONS = [
+  { key: 'overview', title: 'Overview' },
+  { key: 'timeline', title: 'Timeline and setting' },
+  { key: 'possible_exposure', title: 'Possible exposure' },
+  { key: 'reported_signs', title: 'Reported signs' },
+  { key: 'actions_taken', title: 'Actions already taken' },
+  { key: 'outcome', title: 'Reported outcome' },
+];
+export const INCIDENT_REPORT_SECTION_KEYS = INCIDENT_REPORT_SECTIONS.map((s) => s.key);
+/** Follow-ups are operational review questions, never medical advice. */
+export const INCIDENT_FOLLOW_UP_CATEGORIES = [
+  'clarify_missing_facts',
+  'review_food_handling',
+  'review_communication',
+  'review_documentation',
+  'review_training',
+];
+export const INCIDENT_REPORT_STATUSES = ['draft', 'signed'];
+export const INCIDENT_SIGN_ATTESTATION =
+  'I reviewed this report against the recorded events. It contains no diagnosis or severity assessment.';
+
+export const DRILL_STATUSES = ['scheduled', 'completed', 'cancelled'];

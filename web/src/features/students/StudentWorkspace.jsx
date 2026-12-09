@@ -34,6 +34,7 @@ import { AllergiesTab } from '../clinical/AllergiesTab.jsx';
 import { PlanTab } from '../clinical/PlanTab.jsx';
 import { HistoryTab } from '../clinical/HistoryTab.jsx';
 import { TranslationsTab } from '../translations/TranslationsTab.jsx';
+import { StartEmergencyButton } from '../incidents/StartEmergency.jsx';
 
 /**
  * Student workspace (spec §8.4): sticky identity header plus route tabs. Tabs are shown only to people
@@ -105,6 +106,9 @@ export function StudentWorkspace() {
               <StatusChip status={s.enrollmentStatus} />
             </div>
           </div>
+          {can('incident.report') && s.enrollmentStatus === 'enrolled' ? (
+            <StartEmergencyButton studentId={s.id} />
+          ) : null}
         </div>
         <RouteTabs
           label="Student sections"
