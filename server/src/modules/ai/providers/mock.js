@@ -27,6 +27,12 @@ export async function generateStructured(req) {
   if (req.task === 'plan_answer') return planAnswer(req.meta ?? {});
   if (req.task === 'plan_translation') return planTranslation(req.meta ?? {});
   if (req.task === 'incident_report') return incidentReport(req.meta ?? {});
+  if (req.task === 'staff_plan_answer') return planAnswer(req.meta ?? {});
+  if (req.task === 'emergency_guide') return emergencyGuide(req.meta ?? {});
+  if (req.task === 'role_briefing') return roleBriefing(req.meta ?? {});
+  if (req.task === 'activity_insight') return activityInsight(req.meta ?? {});
+  if (req.task === 'task_blockers') return taskBlockers(req.meta ?? {});
+  if (req.task === 'task_priorities') return taskPriorities(req.meta ?? {});
   const { allergenTerms = [], text = '', hasImage = false } = req.meta ?? {};
   if (hasImage && !text) {
     return {
@@ -175,4 +181,121 @@ function incidentReport({ events = [] }) {
       reviewNotes: ['Development provider: sentences restate the timeline entries mechanically.'],
     }),
   };
+}
+
+const json = (value) => ({ model: 'mock-1', rawText: JSON.stringify(value) });
+
+/** Development guide: sort paragraphs by keywords. Every paragraph lands in exactly one section. */
+function emergencyGuide({ paragraphs = [] }) {
+  const sectionOf = (text) => {
+    const t = text.toLowerCase();
+    if (/\b(kept|stored|located|bag|cabinet|office|carries)\b/.test(t)) return 'Medication location';
+    if (/\b(epinephrine|auto-injector|inject|dose|mg|antihistamine|medication)\b/.test(t))
+      return 'Medication instructions';
+    if (/\b(sign|symptom|hives|swelling|wheez|itch|cough|vomit)/.test(t)) return 'Warning signs';
+    if (/\b(call|911|stay|notify|lay|position|contact)\b/.test(t)) return 'Response actions';
+    return 'Other plan details';
+  };
+  const sections = new Map();
+  for (const p of paragraphs) {
+    const title = sectionOf(p.text);
+    sections.set(title, [...(sections.get(title) ?? []), p.pid]);
+  }
+  return json({ sections: [...sections].map(([title, paragraphIds]) => ({ title, paragraphIds })) });
+}
+
+/** Development briefing: label each paragraph by simple role keywords. */
+function roleBriefing({ paragraphs = [], role = '' }) {
+  const roleWords = {
+    'Cafeteria staff': /\b(food|lunch|cafeteria|meal|snack|label)/,
+    'Classroom teacher': /\b(class|classroom|teacher|snack|party)/,
+    'Transport staff': /\b(bus|transport|trip)/,
+    'Coach / activity staff': /\b(sport|activity|trip|field)/,
+    'Office staff': /\b(office|call|contact|parent|guardian)/,
+  };
+  const own = roleWords[role];
+  return json({
+    paragraphs: paragraphs.map((p) => {
+      const t = p.text.toLowerCase();
+      let focus = 'Supporting plan context';
+      if (own?.test(t) || role === 'School nurse') focus = 'Direct role responsibility';
+      else if (/\b(epinephrine|auto-injector|call|911|stay)\b/.test(t)) focus = 'Shared response awareness';
+      return { id: p.pid, focus };
+    }),
+  });
+}
+
+/** Development insight: restate the evidence it was given, using only its own numbers. */
+function activityInsight({ evidence = [], days = 0 }) {
+  const shown = evidence.filter((e) => !e.suppressed && e.total > 0);
+  return json({
+    trends: shown.slice(0, 3).map((e) => ({
+      category: e.category,
+      observation:
+        e.comparisonDays > 0
+          ? `${e.label}: ${e.total} in ${days} days (${e.firstBlock} in the first ${e.comparisonDays} days, ${e.lastBlock} in the last ${e.comparisonDays}).`
+          : `${e.label}: ${e.total} in ${days} days.`,
+    })),
+    improvements: shown.slice(0, 1).map((e) => ({
+      category: e.category,
+      suggestion: `Review how ${e.label.toLowerCase()} are handled with the staff involved.`,
+      rationale: `It is the busiest category in this range, with ${e.total} recorded.`,
+    })),
+    limitations: [
+      'Counts show how often something was recorded, not why or how well.',
+      'Categories with very small counts are hidden to protect privacy.',
+      'Development provider: text assembled from the counts, not a real analysis.',
+    ],
+  });
+}
+
+/** Development blocker review: blocked tasks form one recurring blocker when there are two or more. */
+function taskBlockers({ tasks = [] }) {
+  const blocked = tasks.filter((t) => t.status === 'blocked').map((t) => t.taskNumber);
+  const late = tasks.filter((t) => t.overdue).map((t) => t.taskNumber);
+  return json({
+    blockers:
+      blocked.length >= 2
+        ? [
+            {
+              title: 'Several tasks are blocked',
+              observation: 'These tasks are marked blocked; their reasons may share a cause.',
+              taskNumbers: blocked,
+            },
+          ]
+        : [],
+    nextSteps: [...new Set([...blocked, ...late])].slice(0, 8).map((n) => ({
+      suggestion: `Agree a next step for task ${n} with its owner.`,
+      rationale: 'It is blocked or past its due date.',
+      taskNumbers: [n],
+    })),
+    limitations: [
+      'Only the selected tasks and their written notes were considered.',
+      'Development provider: grouping by status, not a real analysis.',
+    ],
+  });
+}
+
+/** Development priority review: overdue or blocked → at risk; due within 3 days → watch. */
+function taskPriorities({ evidence = [] }) {
+  return json({
+    priorities: evidence
+      .filter((t) => t.status !== 'completed')
+      .map((t) => {
+        const risk =
+          t.overdue || t.status === 'blocked' ? 'at_risk' : t.daysUntilDue <= 3 ? 'watch' : 'no_signal';
+        return {
+          taskNumber: t.taskNumber,
+          risk,
+          rationale:
+            risk === 'at_risk'
+              ? 'It is overdue or blocked.'
+              : risk === 'watch'
+                ? 'It is due soon.'
+                : 'Nothing in the evidence suggests a risk.',
+          nextStep: risk === 'no_signal' ? 'Keep to the current plan.' : 'Check in with the owner this week.',
+        };
+      }),
+    limitations: ['Based only on status and due dates of the selected tasks.', 'Development provider.'],
+  });
 }

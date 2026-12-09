@@ -26,15 +26,15 @@ it('has no hard-coded capture floor when none is configured', () => {
 it('derives anonymous equal-block comparisons without losing the middle day total', () => {
   const evidence = insightEvidence(
     [
-      { day: '2026-11-16', category: 'message', total: 2 },
-      { day: '2026-11-17', category: 'message', total: 9 },
-      { day: '2026-11-18', category: 'message', total: 5 },
+      { day: '2026-11-16', category: 'parent_school_message', total: 2 },
+      { day: '2026-11-17', category: 'parent_school_message', total: 9 },
+      { day: '2026-11-18', category: 'parent_school_message', total: 5 },
     ],
     '2026-11-16',
     '2026-11-18',
   );
-  expect(evidence.find((m) => m.category === 'message')).toEqual({
-    category: 'message',
+  expect(evidence.find((m) => m.category === 'parent_school_message')).toEqual({
+    category: 'parent_school_message',
     total: 16,
     comparisonDays: 1,
     firstBlock: 2,

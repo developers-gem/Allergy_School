@@ -1,4 +1,5 @@
 // @ts-check
+import { activityFromAudit } from '../analytics/activity.service.js';
 import { AuditLog } from './audit-log.model.js';
 
 /**
@@ -29,6 +30,15 @@ export async function recordAudit(e) {
     requestId: e.req?.id ?? '',
   };
   await AuditLog.create([doc], e.session ? { session: e.session } : {});
+  // Anonymous activity counts are derived from the audit trail (see analytics/activity-map.js).
+  if (e.schoolId) {
+    await activityFromAudit({
+      action: e.action,
+      schoolId: e.schoolId,
+      metadata: e.metadata ?? {},
+      session: e.session,
+    });
+  }
 }
 
 /** @param {any} entry */

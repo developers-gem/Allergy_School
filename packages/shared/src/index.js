@@ -7,3 +7,4 @@ export * from './schemas/clinical.js';
 export * from './schemas/cafeteria.js';
 export * from './schemas/engagement.js';
 export * from './schemas/incidents.js';
+export * from './schemas/operations.js';

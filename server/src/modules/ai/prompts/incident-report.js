@@ -1,5 +1,6 @@
 // @ts-check
 import { z } from 'zod';
+import { ADVICE } from './guards.js';
 import { INCIDENT_FOLLOW_UP_CATEGORIES, INCIDENT_REPORT_SECTION_KEYS } from '@allergy-school/shared';
 
 /**
@@ -113,10 +114,6 @@ export function buildInput(ctx) {
 }
 
 const TIME = /\b([01]?\d|2[0-3]):([0-5]\d)\b/g;
-/** Wording that gives clinical or treatment advice. Such output is discarded, not edited. */
-const ADVICE =
-  /\b(diagnos\w*|anaphyla\w* (?:was|is) (?:mild|moderate|severe)|(?:mild|moderate|severe|life[- ]threatening) reaction|should (?:have )?(?:given|give|administer\w*|increase\w*|reduce\w*)|increase the dose|change (?:the )?(?:medication|dose))\b/i;
-
 const norm = (h, m) => `${String(Number(h)).padStart(2, '0')}:${m}`;
 
 /**

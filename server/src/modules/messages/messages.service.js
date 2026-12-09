@@ -1,6 +1,7 @@
 // @ts-check
 import { errors } from '../../utils/api-error.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { emitActivity } from '../analytics/activity.service.js';
 import { activeMembersResolved } from '../memberships/members.service.js';
 import { markEntityRead, notify, notifyLater } from '../notifications/notifications.service.js';
 import { publish } from '../realtime/bus.js';
@@ -190,6 +191,12 @@ async function append(tenant, userId, thread, side, body) {
     side,
     body,
   });
+  if (thread.kind === 'family_school') {
+    await emitActivity({
+      schoolId: tenant.schoolId,
+      pairs: [['parent_school_message', side === 'family' ? 'sent_by_family' : 'sent_by_school']],
+    });
+  }
   const participants = new Set(ids(thread.participantUserIds));
   participants.add(String(userId));
   if (thread.kind === 'family_school' && side === 'family') {

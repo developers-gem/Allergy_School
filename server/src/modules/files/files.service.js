@@ -5,6 +5,7 @@ import { recordAudit } from '../audit/audit.service.js';
 import { canAccessStudent } from '../students/students.policy.js';
 import { isClinical, loadStudentForFamily } from '../students/clinical.policy.js';
 import { Student } from '../students/student.model.js';
+import { canReadTaskFile } from '../tasks/tasks.service.js';
 import { FileAsset } from './file-asset.model.js';
 import { newStorageKey, sniffMime, storage } from './storage.js';
 
@@ -36,6 +37,8 @@ async function canReadFile(tenant, userId, f) {
   if (String(f.ownerId) === String(userId)) return true;
   // Label photos hold product packaging only, so any cafeteria reviewer in the school may open them.
   if (f.purpose === 'cafeteria_label') return tenant.permissions.has('cafeteria.review');
+  // Task files are readable by whoever can see a task they are attached to.
+  if (f.purpose === 'task_attachment') return canReadTaskFile(tenant, userId, f._id);
   if (!isClinical(tenant)) return false;
   const s = await Student.findOne({ schoolId: tenant.schoolId, _id: f.studentId }).lean();
   return Boolean(s && canAccessStudent(tenant, s));
@@ -51,6 +54,9 @@ async function loadFile(tenant, userId, fileId) {
 export async function createUpload(tenant, auth, body, req) {
   if (body.purpose === 'cafeteria_label') {
     if (!tenant.permissions.has('cafeteria.review')) throw errors.forbidden();
+  } else if (body.purpose === 'task_attachment') {
+    if (!tenant.permissions.has('task.manage') && !tenant.permissions.has('task.update_own'))
+      throw errors.forbidden();
   } else if (isClinical(tenant)) {
     const s = await Student.findOne({ schoolId: tenant.schoolId, _id: body.studentId }).lean();
     if (!s || !canAccessStudent(tenant, s)) throw errors.notFound('Student not found.');
@@ -70,6 +76,7 @@ export async function createUpload(tenant, auth, body, req) {
     mimeType: body.mimeType,
     sizeBytes: body.sizeBytes,
     storageKey: key,
+    sensitivity: body.purpose === 'task_attachment' ? 'general' : 'clinical',
     uploadExpiresAt: new Date(Date.now() + e.UPLOAD_URL_TTL_SECONDS * 1000),
   });
   const upload = await (

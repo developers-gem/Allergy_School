@@ -59,6 +59,9 @@ function toApiError(err) {
       'INCIDENT_RECORD_LOCKED',
       'This incident record cannot be changed. Add an addendum.',
     );
+  if (err?.name === 'GuidanceLockedError') return new ApiError(409, 'GUIDANCE_LOCKED', err.message);
+  if (err?.name === 'TaskHistoryLockedError')
+    return new ApiError(409, 'TASK_HISTORY_LOCKED', 'Task history cannot be changed.');
   if (err?.name === 'DecisionImmutableError')
     return new ApiError(409, 'DECISION_LOCKED', 'Cafeteria decisions cannot be changed. Start a new review.');
   if (err?.name === 'PlanVersionImmutableError')

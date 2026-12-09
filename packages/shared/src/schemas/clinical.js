@@ -248,6 +248,13 @@ export const fileCreateSchema = z
         });
       if (v.sizeBytes > LABEL_MAX_BYTES)
         ctx.addIssue({ code: 'custom', path: ['sizeBytes'], message: 'Label photos can be up to 5 MB.' });
+    } else if (v.purpose === 'task_attachment') {
+      if (v.studentId)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['studentId'],
+          message: 'Task attachments are not linked to a student.',
+        });
     } else if (!v.studentId) {
       ctx.addIssue({ code: 'custom', path: ['studentId'], message: 'Choose the student.' });
     }

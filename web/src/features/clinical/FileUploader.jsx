@@ -17,7 +17,7 @@ export function checkFile(file) {
 
 /**
  * Upload a supporting document through a short-lived signed URL.
- * @param {{ schoolId: string, studentId: string, purpose: 'allergy_document'|'plan_document', onUploaded: (file: any) => void, label?: string, upload?: typeof uploadFile }} props
+ * @param {{ schoolId: string, studentId?: string, purpose: 'allergy_document'|'plan_document'|'task_attachment', onUploaded: (file: any) => void, label?: string, upload?: typeof uploadFile }} props
  */
 export function FileUploader({
   schoolId,

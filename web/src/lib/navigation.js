@@ -1,6 +1,11 @@
 // @ts-check
 import {
   AlarmClock,
+  BarChart3,
+  BookHeart,
+  ListChecks,
+  Megaphone,
+  MessageSquareQuote,
   Bell,
   Siren,
   BookOpenCheck,
@@ -67,11 +72,38 @@ export function schoolNav(base, can, roles) {
         },
         can('incident.report') && { to: `${base}/incidents`, label: 'Incidents', icon: Siren },
         can('drill.read') && { to: `${base}/drills`, label: 'Drills', icon: AlarmClock },
+        can('plan.read') &&
+          (can('guide.acknowledge') || can('guide.generate')) && {
+            to: `${base}/guides`,
+            label: 'Emergency guides',
+            icon: BookHeart,
+          },
+        (can('briefing.receive') || can('briefing.generate') || can('briefing.approve')) && {
+          to: `${base}/briefings`,
+          label: 'Staff briefings',
+          icon: Megaphone,
+        },
+        can('staffPlanQuestion.ask') && {
+          to: `${base}/plan-assistant`,
+          label: 'Plan assistant',
+          icon: MessageSquareQuote,
+        },
         can('escalation.resolve') && {
           to: `${base}/cafeteria/escalations`,
           label: 'Cafeteria escalations',
           icon: Stethoscope,
         },
+      ],
+    },
+    {
+      label: 'Operations',
+      items: [
+        (can('task.update_own') || can('task.manage')) && {
+          to: `${base}/tasks`,
+          label: 'Tasks',
+          icon: ListChecks,
+        },
+        can('analytics.read') && { to: `${base}/analytics`, label: 'Analytics', icon: BarChart3 },
       ],
     },
     {

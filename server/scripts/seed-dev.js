@@ -13,6 +13,7 @@ import { SchoolMembership } from '../src/modules/memberships/membership.model.js
 import { hashPassword } from '../src/modules/auth/password.service.js';
 import { Classroom, Department, StudentGroup } from '../src/modules/structure/structure.models.js';
 import { EmergencyDrill } from '../src/modules/incidents/incident.models.js';
+import { OperationalTask, TaskHistory } from '../src/modules/tasks/task.models.js';
 import { Student } from '../src/modules/students/student.model.js';
 import { StudentGuardian } from '../src/modules/students/student-guardian.model.js';
 import { allergyRecordInputSchema, planApprovalSchema, planDraftInputSchema } from '@allergy-school/shared';
@@ -385,6 +386,33 @@ try {
     { scheduledFor: addDays(localDate(school.timezone), 14), createdBy: users.nurse._id },
   );
   console.log('  drills        1 scheduled fictional drill for Room 21');
+
+  // One open fictional operational task for the teacher (no student details in task text).
+  {
+    const title = 'Check the classroom first-aid kit is stocked (FICTIONAL)';
+    if (!(await OperationalTask.exists({ schoolId: school._id, title }))) {
+      const t = await OperationalTask.create({
+        schoolId: school._id,
+        title,
+        description: 'Fictional development task.',
+        source: { kind: 'manual', refId: null },
+        ownerId: users.teacher._id,
+        priority: 'medium',
+        dueDate: addDays(localDate(school.timezone), 7),
+        status: 'open',
+        createdBy: users.school_admin._id,
+        updatedBy: users.school_admin._id,
+      });
+      await TaskHistory.create({
+        schoolId: school._id,
+        taskId: t._id,
+        actorId: users.school_admin._id,
+        action: 'created',
+        to: 'open',
+      });
+    }
+  }
+  console.log('  tasks         1 open fictional task for the teacher');
   console.log('  structure     1 department, 2 classrooms, 1 group; 4 fictional students; teacher → Room 21');
   console.log(`Seeded "${school.name}" (${school.id}). All accounts use SEED_PASSWORD.`);
 } finally {

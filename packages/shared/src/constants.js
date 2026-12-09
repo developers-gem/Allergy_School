@@ -79,7 +79,9 @@ export const PLAN_SECTION_KEYS = [
 export const PLAN_REVIEW_REMINDER_DAYS = 30;
 
 // ---- Files ------------------------------------------------------------------------------------
-export const FILE_PURPOSES = ['allergy_document', 'plan_document', 'cafeteria_label'];
+export const FILE_PURPOSES = ['allergy_document', 'plan_document', 'cafeteria_label', 'task_attachment'];
+/** File purposes that are not about a student. */
+export const FILE_PURPOSES_WITHOUT_STUDENT = ['cafeteria_label', 'task_attachment'];
 export const FILE_MIME_TYPES = ['application/pdf', 'image/png', 'image/jpeg'];
 export const FILE_MAX_BYTES = 10 * 1024 * 1024;
 
@@ -125,7 +127,18 @@ export const CAFETERIA_DECISION_LABELS = {
   escalated_to_nurse: 'Escalated to the school nurse',
 };
 export const ESCALATION_STATUSES = ['none', 'open', 'acknowledged', 'resolved'];
-export const AI_TASKS = ['ingredient_extraction', 'plan_answer', 'plan_translation', 'incident_report'];
+export const AI_TASKS = [
+  'ingredient_extraction',
+  'plan_answer',
+  'plan_translation',
+  'incident_report',
+  'emergency_guide',
+  'role_briefing',
+  'staff_plan_answer',
+  'activity_insight',
+  'task_blockers',
+  'task_priorities',
+];
 export const AI_RUN_STATUSES = ['succeeded', 'failed', 'rejected_validation', 'refused', 'disabled'];
 
 // ---- Phase 6: notifications, messaging, training, plan questions, translations ----------------
@@ -188,6 +201,29 @@ export const NOTIFICATION_TYPES = {
   drill_overdue: {
     title: 'An emergency drill is overdue',
     body: 'A scheduled drill has not been recorded yet.',
+  },
+  task_assigned: { title: 'A task was assigned to you', body: 'Sign in to see the task.' },
+  task_overdue: { title: 'A task is overdue', body: 'A task assigned to you is past its due date.' },
+  task_blocked: { title: 'A task is blocked', body: 'A task was marked as blocked.' },
+  guide_approved: {
+    title: 'An emergency guide needs your acknowledgement',
+    body: 'Read the approved guide and confirm you have read it.',
+  },
+  guide_ack_overdue: {
+    title: 'An emergency guide is still unread',
+    body: 'Please read and acknowledge an approved emergency guide.',
+  },
+  briefing_distributed: {
+    title: 'You have a new staff briefing',
+    body: 'Read the briefing and confirm you have read it.',
+  },
+  staff_question_submitted: {
+    title: 'A staff member asked about a plan',
+    body: 'A staff question is waiting for review.',
+  },
+  staff_question_reviewed: {
+    title: 'Your plan question was reviewed',
+    body: 'The nurse reviewed a question you asked.',
   },
 };
 export const NOTIFICATION_TYPE_KEYS = Object.keys(NOTIFICATION_TYPES);
@@ -274,3 +310,103 @@ export const INCIDENT_SIGN_ATTESTATION =
   'I reviewed this report against the recorded events. It contains no diagnosis or severity assessment.';
 
 export const DRILL_STATUSES = ['scheduled', 'completed', 'cancelled'];
+
+// ---- Phase 8: analytics, operational tasks, guides and briefings --------------------------------
+/**
+ * Activity categories and their closed subtypes. Activity events and aggregates hold only these
+ * enums, the school and the time: never a user, a student or free text.
+ */
+export const ACTIVITY_SUBTYPES = {
+  student_record_update: ['created', 'updated', 'archived', 'guardian_linked'],
+  allergy_record_update: [
+    'created',
+    'updated',
+    'removed',
+    'family_request',
+    'request_applied',
+    'request_declined',
+  ],
+  emergency_plan_update: ['drafted', 'submitted', 'approved', 'rejected', 'expired'],
+  ingredient_list_submission: ['menu_item_added', 'pasted', 'manual'],
+  label_photo_review: ['submitted', 'confirmed'],
+  potential_allergen_flag: ['flagged'],
+  cafeteria_decision: [
+    'no_allergen_identified',
+    'potential_allergen',
+    'further_verification',
+    'unable_to_determine',
+    'escalated_to_nurse',
+  ],
+  training_completion: ['passed'],
+  parent_school_message: ['thread_started', 'sent_by_family', 'sent_by_school'],
+  family_plan_question: ['asked', 'answered', 'closed'],
+  incident_report: ['emergency_started', 'reported', 'signed'],
+  task_completion: ['completed'],
+};
+export const ACTIVITY_CATEGORIES = Object.keys(ACTIVITY_SUBTYPES);
+export const ACTIVITY_CATEGORY_LABELS = {
+  student_record_update: 'Student records',
+  allergy_record_update: 'Allergy records',
+  emergency_plan_update: 'Emergency plans',
+  ingredient_list_submission: 'Ingredient lists',
+  label_photo_review: 'Label photos',
+  potential_allergen_flag: 'Possible allergen flags',
+  cafeteria_decision: 'Cafeteria decisions',
+  training_completion: 'Training completions',
+  parent_school_message: 'Family messages',
+  family_plan_question: 'Family plan questions',
+  incident_report: 'Incidents',
+  task_completion: 'Completed tasks',
+};
+export const ANALYTICS_RANGES = ['today', '7d', '30d', '90d', 'custom'];
+export const ANALYTICS_MAX_DAYS = 366;
+export const DEFAULT_SMALL_COUNT_THRESHOLD = 5;
+
+export const TASK_STATUSES = ['open', 'in_progress', 'blocked', 'completed', 'cancelled'];
+export const TASK_OPEN_STATUSES = ['open', 'in_progress', 'blocked'];
+/** Allowed moves. Completed and cancelled tasks are closed for good. */
+export const TASK_TRANSITIONS = {
+  open: ['in_progress', 'blocked', 'completed', 'cancelled'],
+  in_progress: ['open', 'blocked', 'completed', 'cancelled'],
+  blocked: ['open', 'in_progress', 'cancelled'],
+  completed: [],
+  cancelled: [],
+};
+export const TASK_PRIORITIES = ['low', 'medium', 'high', 'urgent'];
+export const TASK_SOURCES = [
+  'manual',
+  'activity_insight',
+  'incident',
+  'blocker_analysis',
+  'priority_analysis',
+];
+export const TASK_ANALYSIS_KINDS = ['blockers', 'priorities'];
+export const TASK_ANALYSIS_RISKS = ['at_risk', 'watch', 'no_signal'];
+
+/** Emergency guide sections (prototype parity): the AI only sorts approved plan paragraphs into them. */
+export const GUIDE_SECTIONS = [
+  'Warning signs',
+  'Response actions',
+  'Medication instructions',
+  'Medication location',
+  'Other plan details',
+];
+export const GUIDE_STATUSES = ['draft', 'approved', 'archived'];
+export const GUIDE_ACK_REMINDER_DAYS = 3;
+export const BRIEFING_ROLES = [
+  'Classroom teacher',
+  'Cafeteria staff',
+  'School nurse',
+  'Office staff',
+  'Transport staff',
+  'Substitute teacher',
+  'Coach / activity staff',
+];
+export const BRIEFING_FOCUS = [
+  'Direct role responsibility',
+  'Shared response awareness',
+  'Supporting plan context',
+  'Role assignment unclear',
+];
+export const BRIEFING_STATUSES = ['draft', 'nurse_approved', 'distributed', 'archived'];
+export const STAFF_QUESTION_STATUSES = ['private_draft', 'submitted', 'approved', 'rejected'];

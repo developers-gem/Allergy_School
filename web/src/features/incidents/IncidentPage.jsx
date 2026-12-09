@@ -45,6 +45,7 @@ import {
   eventSummary,
   localInputValue,
 } from './labels.js';
+import { TaskFormDrawer } from '../tasks/TaskFormDrawer.jsx';
 
 const AI_MESSAGES = {
   disabled: 'AI help is turned off for this school. Write the report from the timeline yourself.',
@@ -626,7 +627,9 @@ function ReportEditor({ inc, queryKey }) {
 }
 
 function SignedReport({ inc }) {
-  const { school } = useSchool();
+  const { school, can } = useSchool();
+  const [converting, setConverting] = useState(/** @type {any} */ (null));
+  const canTask = can('task.manage') && inc.status === 'signed';
   const r = inc.report;
   return (
     <Panel title="Signed report">
@@ -651,6 +654,22 @@ function SignedReport({ inc }) {
               {r.followUps.map((f, i) => (
                 <li key={i}>
                   <span className="font-medium">{FOLLOW_UP_LABEL[f.category]}:</span> {f.text}
+                  {canTask ? (
+                    <Button
+                      size="sm"
+                      variant="tertiary"
+                      className="ml-2"
+                      onClick={() =>
+                        setConverting({
+                          title: `${FOLLOW_UP_LABEL[f.category]}: ${inc.reference}`.slice(0, 200),
+                          description: f.text,
+                          source: { kind: 'incident', refId: inc.id },
+                        })
+                      }
+                    >
+                      Create task<span className="sr-only"> for follow-up {i + 1}</span>
+                    </Button>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -671,6 +690,13 @@ function SignedReport({ inc }) {
           <p className="whitespace-pre-wrap">{r.familySummary || 'Nothing was shared beyond the notice.'}</p>
         </section>
       </div>
+      {canTask ? (
+        <TaskFormDrawer
+          open={Boolean(converting)}
+          onClose={() => setConverting(null)}
+          initial={converting ?? undefined}
+        />
+      ) : null}
     </Panel>
   );
 }

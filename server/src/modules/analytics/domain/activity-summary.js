@@ -1,23 +1,26 @@
 // @ts-check
 import { z } from 'zod';
+import { ACTIVITY_CATEGORIES } from '@allergy-school/shared';
 
-/** Prototype categories (5). Phase 8 expands to the 12 categories in the data model. */
-export const activityCategories = /** @type {const} */ ([
-  'student_record',
-  'cafeteria_menu',
-  'cafeteria_label',
-  'staff_training',
-  'message',
-]);
+/** The 12 closed activity categories (the prototype had 5; Phase 8 uses the data model's list). */
+export const activityCategories = /** @type {[string, ...string[]]} */ (ACTIVITY_CATEGORIES);
 export const activityRowSchema = z.object({
   day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   category: z.enum(activityCategories),
   total: z.number().int().nonnegative(),
 });
 
-/** Inclusive window of `days` ending on the UTC date of `now`. Phase 8 switches to the school timezone. */
-export function activityWindow(days, now = new Date()) {
-  const end = now.toISOString().slice(0, 10);
+/**
+ * Inclusive window of `days` ending on the calendar date of `now` in `timeZone` (UTC by default).
+ * @param {number} days @param {Date} [now] @param {string} [timeZone]
+ */
+export function activityWindow(days, now = new Date(), timeZone = 'UTC') {
+  const end = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
   const start = new Date(`${end}T00:00:00Z`);
   start.setUTCDate(start.getUTCDate() - days + 1);
   return { start: start.toISOString().slice(0, 10), end };

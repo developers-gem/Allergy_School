@@ -77,7 +77,7 @@ export async function openFile(schoolId, fileId) {
 /**
  * Upload one file: register it, send the bytes to the signed URL, then ask the API to verify it.
  * @param {string} schoolId
- * @param {{ file: File, purpose: string, studentId: string }} p
+ * @param {{ file: File, purpose: string, studentId?: string }} p
  */
 export async function uploadFile(schoolId, { file, purpose, studentId }) {
   const { file: meta, upload } = await api(`/schools/${schoolId}/files`, {

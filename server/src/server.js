@@ -7,15 +7,25 @@ import { createApp } from './app.js';
 import { schedulePlanMaintenance } from './modules/emergency-plans/plans.service.js';
 import { scheduleTrainingMaintenance } from './modules/training/training.service.js';
 import { scheduleDrillMaintenance } from './modules/incidents/drills.service.js';
+import { scheduleAnalyticsMaintenance } from './modules/analytics/activity.service.js';
+import { scheduleTaskMaintenance } from './modules/tasks/tasks.service.js';
+import { scheduleGuideMaintenance } from './modules/guidance/guides.service.js';
 
 async function main() {
   const e = env();
   await connectDatabase(e.MONGODB_URI);
   await syncPermissionCatalog();
   const app = createApp();
-  // Background jobs (plan expiry and reminders, training and drill reminders) share the PLAN_JOBS_ENABLED switch.
+  // Background jobs (plan expiry and reminders; training, drill, task and guide reminders; activity aggregation) share the PLAN_JOBS_ENABLED switch.
   const stops = e.planJobsEnabled
-    ? [schedulePlanMaintenance(), scheduleTrainingMaintenance(), scheduleDrillMaintenance()]
+    ? [
+        schedulePlanMaintenance(),
+        scheduleTrainingMaintenance(),
+        scheduleDrillMaintenance(),
+        scheduleAnalyticsMaintenance(),
+        scheduleTaskMaintenance(),
+        scheduleGuideMaintenance(),
+      ]
     : [];
   const stopJobs = () => stops.forEach((stop) => stop());
   const server = app.listen(e.PORT, () => logger.info({ port: e.PORT }, 'Allergy School API listening'));

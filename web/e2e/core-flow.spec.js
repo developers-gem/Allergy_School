@@ -95,7 +95,7 @@ test('a teacher sees only students in assigned classrooms', async ({ page }) => 
   await expect(page.getByRole('button', { name: /Open Ada/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Open Ben/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Open Cleo/ })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Staff' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Staff', exact: true })).toHaveCount(0);
   await expectNoA11yViolations(page);
 });
 

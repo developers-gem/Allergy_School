@@ -44,6 +44,7 @@ export function PlanTab({ student }) {
   const plan = usePlan(school.id, student.id);
   const clinical = can('allergy.write') || can('plan.draft');
   const printTo = `${base}/students/${student.id}/plan/print`;
+  const guidesTo = `${base}/guides?studentId=${student.id}`;
 
   if (!clinical) {
     return (
@@ -51,9 +52,14 @@ export function PlanTab({ student }) {
         title="Emergency plan"
         actions={
           plan.data?.current ? (
-            <ButtonLink to={printTo} variant="secondary" size="sm" icon={Printer}>
-              Print
-            </ButtonLink>
+            <>
+              <ButtonLink to={guidesTo} variant="tertiary" size="sm">
+                Emergency guides
+              </ButtonLink>
+              <ButtonLink to={printTo} variant="secondary" size="sm" icon={Printer}>
+                Print
+              </ButtonLink>
+            </>
           ) : null
         }
       >
@@ -75,12 +81,12 @@ export function PlanTab({ student }) {
   }
   return (
     <QueryState query={plan}>
-      {(d) => <ClinicalPlan student={student} plan={d} printTo={printTo} />}
+      {(d) => <ClinicalPlan student={student} plan={d} printTo={printTo} guidesTo={guidesTo} />}
     </QueryState>
   );
 }
 
-function ClinicalPlan({ student, plan, printTo }) {
+function ClinicalPlan({ student, plan, printTo, guidesTo }) {
   const { school, can } = useSchool();
   const refresh = useRefreshClinical(school.id, student.id);
   const toast = useToast();
@@ -122,6 +128,11 @@ function ClinicalPlan({ student, plan, printTo }) {
         title="Emergency plan"
         actions={
           <>
+            {current ? (
+              <ButtonLink to={guidesTo} variant="tertiary" size="sm">
+                Emergency guides
+              </ButtonLink>
+            ) : null}
             {current ? (
               <ButtonLink to={printTo} variant="secondary" size="sm" icon={Printer}>
                 Print approved plan

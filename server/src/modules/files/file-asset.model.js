@@ -1,6 +1,6 @@
 // @ts-check
 import mongoose from 'mongoose';
-import { FILE_MIME_TYPES, FILE_PURPOSES } from '@allergy-school/shared';
+import { FILE_MIME_TYPES, FILE_PURPOSES, FILE_PURPOSES_WITHOUT_STUDENT } from '@allergy-school/shared';
 import { createSchema, defineModel } from '../../db/base-schema.js';
 import { tenantScoped } from '../../db/plugins/tenant-scoped.js';
 import { softDelete } from '../../db/plugins/soft-delete.js';
@@ -10,14 +10,14 @@ const fileSchema = createSchema(
   {
     ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     purpose: { type: String, enum: FILE_PURPOSES, required: true },
-    /** Required for student documents; cafeteria label photos are not linked to a student. */
+    /** Required for student documents; label photos and task attachments are not linked to a student. */
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Student',
       default: null,
       required: [
         function () {
-          return /** @type {any} */ (this).purpose !== 'cafeteria_label';
+          return !FILE_PURPOSES_WITHOUT_STUDENT.includes(/** @type {any} */ (this).purpose);
         },
         'A student is required.',
       ],
