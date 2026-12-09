@@ -1,13 +1,10 @@
 // @ts-check
 import { allergenKey } from '@allergy-school/shared';
-import { env } from '../../config/env.js';
 import { withTransaction } from '../../db/connection.js';
-import { emails } from '../../services/mailer.js';
-import { logger } from '../../utils/logger.js';
+import { notify, notifyLater, notifyPermission } from '../notifications/notifications.service.js';
 import { ApiError, errors } from '../../utils/api-error.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { assertAttachable } from '../files/files.service.js';
-import { membersWithPermission } from '../memberships/members.service.js';
 import { Student } from '../students/student.model.js';
 import { User } from '../users/user.model.js';
 import { AllergyRecord, CLINICAL_FIELDS } from './allergy-record.model.js';
@@ -316,19 +313,16 @@ export async function submitChangeRequest({ tenant, userId, student, body, req }
     metadata: { studentId: String(student._id), kind: cr.kind },
     req,
   });
-  notify(async () => {
-    const reviewers = await membersWithPermission(schoolId, 'allergy.verify');
-    const url = `${env().WEB_APP_URL}/s/${schoolId}/reviews`;
-    for (const r of reviewers) await emails.reviewWaiting(r.email, tenant.school.name, url);
-  });
+  notifyLater(() =>
+    notifyPermission({
+      schoolId,
+      permission: 'allergy.verify',
+      type: 'allergy_update_submitted',
+      link: `/s/${schoolId}/reviews`,
+      entity: { type: 'AllergyChangeRequest', id: cr._id },
+    }),
+  );
   return changeRequestView(cr, { audience: 'family' });
-}
-
-/** Notifications never fail the request that triggered them. */
-function notify(fn) {
-  Promise.resolve()
-    .then(fn)
-    .catch((err) => logger.error({ err: { message: err.message } }, 'Notification failed'));
 }
 
 export async function listFamilyChangeRequests(schoolId, studentId, userId) {
@@ -479,14 +473,14 @@ export async function decideChangeRequest({ tenant, requestId, body, actorId, re
     });
     return cr;
   });
-  notify(async () => {
-    const family = await User.findById(result.submittedBy).lean();
-    if (family)
-      await emails.changeRequestDecided(
-        family.email,
-        tenant.school.name,
-        `${env().WEB_APP_URL}/s/${schoolId}/children`,
-      );
-  });
+  notifyLater(() =>
+    notify({
+      schoolId,
+      userIds: [result.submittedBy],
+      type: 'allergy_update_decided',
+      link: `/s/${schoolId}/children/${result.studentId}`,
+      entity: { type: 'AllergyChangeRequest', id: result._id },
+    }),
+  );
   return getChangeRequest(schoolId, requestId);
 }

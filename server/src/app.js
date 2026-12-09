@@ -27,6 +27,13 @@ import { registerStudentRoutes } from './modules/students/students.routes.js';
 import { registerStudentRecordRoutes } from './modules/students/record.routes.js';
 import { registerAllergyRoutes } from './modules/allergies/allergies.routes.js';
 import { registerPlanRoutes } from './modules/emergency-plans/plans.routes.js';
+import { registerNotificationRoutes } from './modules/notifications/notifications.routes.js';
+import { registerRealtimeRoutes } from './modules/realtime/realtime.routes.js';
+import { registerMessageRoutes } from './modules/messages/messages.routes.js';
+import { registerTrainingRoutes } from './modules/training/training.routes.js';
+import { registerPlanQuestionRoutes } from './modules/plan-questions/plan-questions.routes.js';
+import { registerTranslationRoutes } from './modules/translations/translations.routes.js';
+import { registerFamilyRoutes } from './modules/family/family.routes.js';
 import { registerCafeteriaRoutes } from './modules/cafeteria/cafeteria.routes.js';
 import { registerFileRoutes, registerLocalStorageRoutes } from './modules/files/files.routes.js';
 
@@ -100,6 +107,13 @@ export function createApp(options = {}) {
   registerPlanRoutes(route);
   registerFileRoutes(route);
   registerCafeteriaRoutes(route);
+  registerNotificationRoutes(route);
+  registerRealtimeRoutes(route);
+  registerMessageRoutes(route);
+  registerTrainingRoutes(route);
+  registerPlanQuestionRoutes(route);
+  registerTranslationRoutes(route);
+  registerFamilyRoutes(route);
   if (e.STORAGE_DRIVER === 'local') registerLocalStorageRoutes(app);
   app.use('/api/v1', router);
 

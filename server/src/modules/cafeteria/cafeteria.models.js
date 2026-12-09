@@ -10,6 +10,7 @@ import {
   MEAL_PERIODS,
 } from '@allergy-school/shared';
 import { createSchema, defineModel } from '../../db/base-schema.js';
+import { aiRunSchema } from '../ai/ai-run.schema.js';
 import { tenantScoped } from '../../db/plugins/tenant-scoped.js';
 import { softDelete } from '../../db/plugins/soft-delete.js';
 import { auditFields } from '../../db/plugins/audit-fields.js';
@@ -53,22 +54,6 @@ labelSchema.index({ schoolId: 1, createdAt: -1 });
 export const IngredientLabel = defineModel('IngredientLabel', labelSchema);
 
 // ---- Reviews ------------------------------------------------------------------------------------
-const aiRunSchema = new mongoose.Schema(
-  {
-    task: String,
-    provider: String,
-    model: String,
-    promptVersion: String,
-    inputHash: String,
-    status: String,
-    errorCode: { type: String, default: null },
-    startedAt: Date,
-    completedAt: Date,
-    latencyMs: Number,
-    tokenUsage: { in: Number, out: Number },
-  },
-  { _id: false },
-);
 
 const reviewSchema = createSchema({
   labelId: { type: ObjectId, ref: 'IngredientLabel', required: true },
@@ -199,22 +184,5 @@ decisionSchema.pre('deleteOne', { document: true, query: false }, function () {
 });
 export const CafeteriaDecision = defineModel('CafeteriaDecision', decisionSchema);
 
-// ---- Reference counter --------------------------------------------------------------------------
-const counterSchema = createSchema({
-  key: { type: String, required: true },
-  seq: { type: Number, default: 0 },
-});
-counterSchema.plugin(tenantScoped);
-counterSchema.index({ schoolId: 1, key: 1 }, { unique: true });
-export const Counter = defineModel('Counter', counterSchema);
-
-/** Next human-readable reference such as CAF-2026-000123 (per school and year). */
-export async function nextReference(schoolId, prefix, year, session) {
-  const key = `${prefix}-${year}`;
-  const c = await Counter.findOneAndUpdate(
-    { schoolId, key },
-    { $inc: { seq: 1 } },
-    { upsert: true, new: true, session: session ?? null },
-  );
-  return `${key}-${String(c.seq).padStart(6, '0')}`;
-}
+// Reference numbers live in db/counter.js (shared with training records).
+export { Counter, nextReference } from '../../db/counter.js';

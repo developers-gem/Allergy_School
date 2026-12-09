@@ -19,6 +19,9 @@ import { AllergyRecord } from '../src/modules/allergies/allergy-record.model.js'
 import { MenuItem } from '../src/modules/cafeteria/cafeteria.models.js';
 import { EmergencyPlan } from '../src/modules/emergency-plans/plan.model.js';
 import { createAllergy, verifyAllergy } from '../src/modules/allergies/allergies.service.js';
+import { courseInputSchema } from '@allergy-school/shared';
+import { TrainingAssignment, TrainingCourse } from '../src/modules/training/training.models.js';
+import { createCourse, setCourseStatus } from '../src/modules/training/training.service.js';
 import {
   addDays,
   approveVersion,
@@ -296,6 +299,83 @@ try {
       });
   }
   console.log('  cafeteria     1 fictional menu item for today (not reviewed)');
+  // Training: one fictional, published course assigned to teachers and cafeteria staff.
+  {
+    const title = 'Allergy awareness basics (FICTIONAL)';
+    if (!(await TrainingCourse.exists({ schoolId: school._id, title }))) {
+      const actorId = users.school_admin._id;
+      const body = courseInputSchema.parse({
+        title,
+        category: 'allergy_awareness',
+        description: 'Fictional development course. Not real medical training.',
+        audienceRoles: ['teacher', 'cafeteria'],
+        renewalIntervalMonths: 12,
+        passMark: 80,
+        modules: [
+          {
+            title: 'Recognising a reaction',
+            durationMinutes: 5,
+            body: 'Fictional training text. Reactions can include hives, swelling and trouble breathing. Always follow the child’s approved emergency plan, and never wait to see whether symptoms pass.',
+            questions: [
+              {
+                id: 'q1',
+                prompt: 'A child with a food allergy has trouble breathing. What comes first?',
+                options: [
+                  { id: 'a', text: 'Wait to see whether it passes' },
+                  { id: 'b', text: 'Follow the child’s approved emergency plan' },
+                  { id: 'c', text: 'Call the family and ask what to do' },
+                ],
+                correctOptionIds: ['b'],
+              },
+              {
+                id: 'q2',
+                prompt: 'Which of these can be signs of a reaction? Choose all that apply.',
+                options: [
+                  { id: 'a', text: 'Hives' },
+                  { id: 'b', text: 'Swelling of the lips' },
+                  { id: 'c', text: 'Yawning' },
+                ],
+                correctOptionIds: ['a', 'b'],
+              },
+            ],
+          },
+          {
+            title: 'Labels and cross-contact',
+            durationMinutes: 5,
+            body: 'Fictional training text. Read the full label every time, including may-contain and shared-equipment statements. If in doubt, do not serve.',
+            questions: [
+              {
+                id: 'q3',
+                prompt: 'A label says “may contain peanuts”. Is it safe for a child with a peanut allergy?',
+                options: [
+                  { id: 'a', text: 'Yes, it only may contain them' },
+                  { id: 'b', text: 'No, treat it as unsafe and ask the nurse' },
+                ],
+                correctOptionIds: ['b'],
+              },
+            ],
+          },
+        ],
+      });
+      const course = await createCourse({ schoolId: school._id, body, actorId, req: undefined });
+      await setCourseStatus({
+        schoolId: school._id,
+        courseId: course.id,
+        status: 'published',
+        actorId,
+        req: undefined,
+      });
+      for (const role of ['teacher', 'cafeteria'])
+        await TrainingAssignment.create({
+          schoolId: school._id,
+          courseId: course.id,
+          target: { type: 'role', userId: null, role },
+          dueDate: addDays(localDate(school.timezone), 30),
+          createdBy: actorId,
+        });
+    }
+  }
+  console.log('  training      1 fictional course (3 questions), assigned to teachers and cafeteria');
   console.log('  structure     1 department, 2 classrooms, 1 group; 4 fictional students; teacher → Room 21');
   console.log(`Seeded "${school.name}" (${school.id}). All accounts use SEED_PASSWORD.`);
 } finally {

@@ -1,11 +1,9 @@
 // @ts-check
 import { createHash } from 'node:crypto';
 import { CAFETERIA_DECISION_LABELS } from '@allergy-school/shared';
-import { env } from '../../config/env.js';
 import { withTransaction } from '../../db/connection.js';
-import { emails } from '../../services/mailer.js';
+import { notifyLater, notifyPermission } from '../notifications/notifications.service.js';
 import { errors } from '../../utils/api-error.js';
-import { logger } from '../../utils/logger.js';
 import { runAi } from '../ai/ai.service.js';
 import * as extraction from '../ai/prompts/ingredient-extraction.js';
 import { redactIdentifiers } from '../ai/redact.js';
@@ -13,7 +11,6 @@ import { AllergyRecord } from '../allergies/allergy-record.model.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { readLabelImage } from '../files/files.service.js';
 import { matchRecords } from '../ingredients/domain/allergen-matcher.js';
-import { membersWithPermission } from '../memberships/members.service.js';
 import { Classroom } from '../structure/structure.models.js';
 import { Student } from '../students/student.model.js';
 import {
@@ -34,12 +31,6 @@ import {
  */
 
 const id = (v) => (v ? String(v) : null);
-
-function notify(fn) {
-  Promise.resolve()
-    .then(fn)
-    .catch((err) => logger.error({ err: { message: err.message } }, 'Notification failed'));
-}
 
 // ---- Menu items ---------------------------------------------------------------------------------
 /** @param {any} m */
@@ -581,11 +572,15 @@ export async function decide({ tenant, reviewId, body, actorId, req }) {
   }
 
   if (escalated)
-    notify(async () => {
-      const nurses = await membersWithPermission(schoolId, 'escalation.resolve');
-      const url = `${env().WEB_APP_URL}/s/${schoolId}/cafeteria/escalations`;
-      for (const n of nurses) await emails.escalationOpened(n.email, tenant.school.name, url);
-    });
+    notifyLater(() =>
+      notifyPermission({
+        schoolId,
+        permission: 'escalation.resolve',
+        type: 'cafeteria_escalation',
+        link: `/s/${schoolId}/cafeteria/escalations`,
+        entity: { type: 'CafeteriaDecision', id: decision._id },
+      }),
+    );
   return { decision: decisionView(decision), created: true };
 }
 

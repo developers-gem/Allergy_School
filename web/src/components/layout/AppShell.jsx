@@ -29,9 +29,16 @@ import {
 import { CommandPalette } from './CommandPalette.jsx';
 
 /**
- * @param {{ nav: { label: string, items: { to: string, label: string, icon: any, end?: boolean }[] }[], currentSchool?: { id: string, name: string } | null, children: any, commands?: any[], studentSearchBase?: string | null }} props
+ * @param {{ nav: { label: string, items: { to: string, label: string, icon: any, end?: boolean }[] }[], currentSchool?: { id: string, name: string } | null, children: any, commands?: any[], studentSearchBase?: string | null, headerActions?: any }} props
  */
-export function AppShell({ nav, currentSchool, children, commands = [], studentSearchBase = null }) {
+export function AppShell({
+  nav,
+  currentSchool,
+  children,
+  commands = [],
+  studentSearchBase = null,
+  headerActions = null,
+}) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -86,6 +93,7 @@ export function AppShell({ nav, currentSchool, children, commands = [], studentS
           </kbd>
           <span className="sr-only md:hidden">Search</span>
         </button>
+        {headerActions}
         <UserMenu />
       </header>
       <div className="flex flex-1">

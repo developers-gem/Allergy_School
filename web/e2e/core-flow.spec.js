@@ -101,7 +101,12 @@ test('a teacher sees only students in assigned classrooms', async ({ page }) => 
 
 test('a guardian sees only their linked child', async ({ page }) => {
   await signIn(page, 'guardian@example.test');
-  await expect(page).toHaveURL(/\/children$/);
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  await expect(page.getByText(/Ada/).first()).toBeVisible();
+  await expect(page.getByText(/Ben/)).toHaveCount(0);
+  await expectNoA11yViolations(page);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My children' }).click();
   await expect(page.getByRole('heading', { name: 'My children' })).toBeVisible();
   await expect(page.getByText(/Ada/).first()).toBeVisible();
   await expect(page.getByText(/Ben/)).toHaveCount(0);

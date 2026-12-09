@@ -7,11 +7,14 @@ import { schoolNav } from '../../lib/navigation.js';
 import { AppShell } from '../../components/layout/AppShell.jsx';
 import { ErrorState, InlineAlert } from '../../components/ui/index.js';
 import { FullPageLoading } from '../routing.jsx';
+import { NotificationBell } from '../notifications/NotificationBell.jsx';
+import { useLiveUpdates } from '../../lib/realtime.js';
 
 export function SchoolLayout() {
   const { schoolId = '' } = useParams();
   const location = useLocation();
   const school = useQuery({ queryKey: ['school', schoolId], queryFn: () => api(`/schools/${schoolId}`) });
+  useLiveUpdates(school.data ? schoolId : '');
   const base = `/s/${schoolId}`;
   const ctx = useMemo(
     () => (school.data ? { school: school.data, can: makeCan(school.data.myPermissions), base } : null),
@@ -29,7 +32,7 @@ export function SchoolLayout() {
   const roles = school.data.myRoles;
   const familyOnly = roles.every((r) => r === 'guardian');
   if (familyOnly && location.pathname.replace(/\/$/, '') === base)
-    return <Navigate to={`${base}/children`} replace />;
+    return <Navigate to={`${base}/home`} replace />;
 
   return (
     <SchoolContext.Provider value={ctx}>
@@ -37,6 +40,7 @@ export function SchoolLayout() {
         nav={schoolNav(base, ctx.can, roles)}
         currentSchool={{ id: school.data.id, name: school.data.name }}
         studentSearchBase={ctx.can('student.read') ? `/schools/${schoolId}` : null}
+        headerActions={<NotificationBell />}
       >
         {school.data.status === 'onboarding' ? (
           <InlineAlert tone="warning" title="This school is still being set up">

@@ -168,3 +168,32 @@ export async function membersWithPermission(schoolId, permission) {
   const users = await User.find({ _id: { $in: holders.map((m) => m.userId) }, status: 'active' }).lean();
   return users.map((u) => ({ userId: String(u._id), email: u.email }));
 }
+
+/**
+ * Active members of a school with resolved permissions and their user record (active users only).
+ * Used where a feature must decide, per member, what they may see (messaging, training rosters).
+ * @param {any} schoolId
+ * @returns {Promise<{ membership: any, user: any, permissions: Set<string> }[]>}
+ */
+export async function activeMembersResolved(schoolId) {
+  const members = await SchoolMembership.find({ schoolId, status: 'active' }).lean();
+  const customKeys = [...new Set(members.flatMap((m) => m.roles.filter((r) => r.startsWith('custom_'))))];
+  const custom = customKeys.length
+    ? Object.fromEntries(
+        (await Role.find({ schoolId, key: { $in: customKeys } }).lean()).map((r) => [r.key, r.permissions]),
+      )
+    : {};
+  const users = new Map(
+    (await User.find({ _id: { $in: members.map((m) => m.userId) }, status: 'active' }).lean()).map((u) => [
+      String(u._id),
+      u,
+    ]),
+  );
+  return members
+    .filter((m) => users.has(String(m.userId)))
+    .map((m) => ({
+      membership: m,
+      user: users.get(String(m.userId)),
+      permissions: resolvePermissions(m.roles, m.permissionOverrides, custom),
+    }));
+}

@@ -1,6 +1,11 @@
 // @ts-check
 import {
+  Bell,
+  BookOpenCheck,
   Building2,
+  MessageCircleQuestion,
+  MessagesSquare,
+  ShieldCheck,
   ClipboardCheck,
   Stethoscope,
   UtensilsCrossed,
@@ -29,7 +34,17 @@ import {
 export function schoolNav(base, can, roles) {
   const familyOnly = roles.length > 0 && roles.every((r) => r === 'guardian');
   if (familyOnly) {
-    return [{ label: 'Family', items: [{ to: `${base}/children`, label: 'My children', icon: Home }] }];
+    return [
+      {
+        label: 'Family',
+        items: [
+          { to: `${base}/home`, label: 'Home', icon: Home },
+          { to: `${base}/children`, label: 'My children', icon: GraduationCap },
+          { to: `${base}/messages`, label: 'Messages', icon: MessagesSquare },
+          { to: `${base}/notifications`, label: 'Notifications', icon: Bell },
+        ],
+      },
+    ];
   }
   const sections = [
     {
@@ -42,6 +57,11 @@ export function schoolNav(base, can, roles) {
           to: `${base}/plans`,
           label: 'Emergency plans',
           icon: FileHeart,
+        },
+        can('planQuestion.draft') && {
+          to: `${base}/plan-questions`,
+          label: 'Plan questions',
+          icon: MessageCircleQuestion,
         },
         can('escalation.resolve') && {
           to: `${base}/cafeteria/escalations`,
@@ -63,6 +83,29 @@ export function schoolNav(base, can, roles) {
           to: `${base}/cafeteria/reviews`,
           label: 'Label reviews',
           icon: ClipboardCheck,
+        },
+      ],
+    },
+    {
+      label: 'Communication',
+      items: [
+        can('school.read') && { to: `${base}/messages`, label: 'Messages', icon: MessagesSquare },
+        can('school.read') && { to: `${base}/notifications`, label: 'Notifications', icon: Bell },
+      ],
+    },
+    {
+      label: 'Training',
+      items: [
+        can('training.take') && {
+          to: `${base}/training`,
+          label: 'My training',
+          icon: BookOpenCheck,
+          end: true,
+        },
+        can('training.manage') && {
+          to: `${base}/training/manage`,
+          label: 'Training admin',
+          icon: ShieldCheck,
         },
       ],
     },

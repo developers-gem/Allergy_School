@@ -125,5 +125,78 @@ export const CAFETERIA_DECISION_LABELS = {
   escalated_to_nurse: 'Escalated to the school nurse',
 };
 export const ESCALATION_STATUSES = ['none', 'open', 'acknowledged', 'resolved'];
-export const AI_TASKS = ['ingredient_extraction'];
+export const AI_TASKS = ['ingredient_extraction', 'plan_answer', 'plan_translation'];
 export const AI_RUN_STATUSES = ['succeeded', 'failed', 'rejected_validation', 'refused', 'disabled'];
+
+// ---- Phase 6: notifications, messaging, training, plan questions, translations ----------------
+/**
+ * In-app and email notification types. Titles and bodies are generic on purpose: no student names,
+ * allergens or medical details ever appear in a notification or an email.
+ */
+export const NOTIFICATION_TYPES = {
+  allergy_update_submitted: {
+    title: 'An update is waiting for review',
+    body: 'A family submitted an allergy update.',
+  },
+  allergy_update_decided: {
+    title: 'Your update was reviewed',
+    body: 'The school reviewed an update you sent.',
+  },
+  plans_due_for_review: {
+    title: 'Emergency plans need review',
+    body: 'Some emergency plans are due for review or have expired.',
+  },
+  cafeteria_escalation: {
+    title: 'A cafeteria review needs the nurse',
+    body: 'Cafeteria staff escalated a food review.',
+  },
+  message_received: { title: 'You have a new message', body: 'Sign in to read it.' },
+  plan_question_submitted: {
+    title: 'A family asked about a plan',
+    body: 'A question is waiting for a reviewed answer.',
+  },
+  plan_question_answered: {
+    title: 'Your question was answered',
+    body: 'The school released an answer to your question.',
+  },
+  translation_released: {
+    title: 'A translated plan is available',
+    body: 'A reviewed translation of a plan is ready to read.',
+  },
+  training_assigned: { title: 'You have new training', body: 'Training was assigned to you.' },
+  training_overdue: { title: 'Training is overdue', body: 'Assigned training is past its due date.' },
+  training_expiring: {
+    title: 'Training needs renewal',
+    body: 'A training completion expires soon or has expired.',
+  },
+};
+export const NOTIFICATION_TYPE_KEYS = Object.keys(NOTIFICATION_TYPES);
+export const NOTIFICATION_CHANNELS = ['inApp', 'email'];
+
+export const THREAD_KINDS = ['family_school', 'staff_internal'];
+export const MESSAGE_MAX_LENGTH = 4000;
+
+export const TRAINING_CATEGORIES = [
+  'allergy_awareness',
+  'emergency_response',
+  'food_safety',
+  'policy',
+  'other',
+];
+export const TRAINING_COURSE_STATUSES = ['draft', 'published', 'archived'];
+export const TRAINING_ASSIGNABLE_ROLES = ['school_admin', 'nurse', 'teacher', 'cafeteria'];
+/** Days before expiry when a completion counts as "expiring soon". */
+export const TRAINING_EXPIRY_WARNING_DAYS = 30;
+export const TRAINING_STATUSES = [
+  'not_started',
+  'in_progress',
+  'completed',
+  'expiring',
+  'expired',
+  'overdue',
+];
+
+export const PLAN_QUESTION_STATUSES = ['submitted', 'drafted', 'released', 'closed'];
+export const PLAN_TRANSLATION_STATUSES = ['draft', 'approved', 'released', 'superseded'];
+/** Fidelity checks run on every translated paragraph; a failure blocks approval until edited or overridden. */
+export const FIDELITY_CHECKS = ['numbers', 'medications', 'contacts', 'dates'];

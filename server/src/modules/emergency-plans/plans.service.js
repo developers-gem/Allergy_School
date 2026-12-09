@@ -1,14 +1,12 @@
 // @ts-check
 import { createHash, randomBytes } from 'node:crypto';
 import { PLAN_REVIEW_REMINDER_DAYS } from '@allergy-school/shared';
-import { env } from '../../config/env.js';
 import { withTransaction } from '../../db/connection.js';
-import { emails } from '../../services/mailer.js';
-import { ApiError, errors } from '../../utils/api-error.js';
 import { logger } from '../../utils/logger.js';
+import { notifyPermission } from '../notifications/notifications.service.js';
+import { ApiError, errors } from '../../utils/api-error.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { assertAttachable, purgeAbandonedUploads } from '../files/files.service.js';
-import { membersWithPermission } from '../memberships/members.service.js';
 import { School } from '../schools/school.model.js';
 import { EmergencyPlan, EmergencyPlanVersion } from './plan.model.js';
 import { planParagraphs } from './domain/emergency-guide.js';
@@ -478,10 +476,12 @@ export async function runPlanMaintenance(now = new Date()) {
       else dueCount += 1;
     }
     if (dueCount + expiredCount > 0) {
-      const url = `${env().WEB_APP_URL}/s/${school._id}/plans`;
-      const reviewers = await membersWithPermission(school._id, 'plan.approve');
-      for (const r of reviewers)
-        await emails.plansDueForReview(r.email, school.name, dueCount, expiredCount, url);
+      await notifyPermission({
+        schoolId: school._id,
+        permission: 'plan.approve',
+        type: 'plans_due_for_review',
+        link: `/s/${school._id}/plans`,
+      });
       reminded += dueCount + expiredCount;
     }
   }

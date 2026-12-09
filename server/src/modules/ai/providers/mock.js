@@ -6,7 +6,7 @@
  * malformed, oversized, off-schema, refused or slow output.
  */
 
-/** @typedef {{ system: string, input: { text: string, image: any }, jsonSchema: any, timeoutMs: number, signal: AbortSignal, meta: any }} ProviderRequest */
+/** @typedef {{ task?: string, system: string, input: { text: string, image: any }, jsonSchema: any, timeoutMs: number, signal: AbortSignal, meta: any }} ProviderRequest */
 /** @typedef {{ rawText: string, model: string, tokenUsage?: { in: number, out: number }, refused?: boolean }} ProviderResponse */
 
 /** @type {null | ((req: ProviderRequest) => Promise<ProviderResponse> | ProviderResponse)} */
@@ -24,6 +24,8 @@ const STATEMENT =
 /** @param {ProviderRequest} req @returns {Promise<ProviderResponse>} */
 export async function generateStructured(req) {
   if (override) return override(req);
+  if (req.task === 'plan_answer') return planAnswer(req.meta ?? {});
+  if (req.task === 'plan_translation') return planTranslation(req.meta ?? {});
   const { allergenTerms = [], text = '', hasImage = false } = req.meta ?? {};
   if (hasImage && !text) {
     return {
@@ -67,6 +69,47 @@ export async function generateStructured(req) {
       readable: true,
       warnings: ['Check the full original label, including may-contain and shared-equipment statements.'],
       possibleAllergens,
+    }),
+  };
+}
+
+const words = (t) =>
+  new Set(
+    String(t)
+      .toLowerCase()
+      .match(/\p{L}{4,}/gu) ?? [],
+  );
+
+/** Cites the plan paragraphs that share the most words with the question, or reports "not in plan". */
+function planAnswer({ paragraphs = [], question = '' }) {
+  const q = words(question);
+  const scored = paragraphs
+    .map((p) => ({ p, score: [...words(p.text)].filter((w) => q.has(w)).length }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 2)
+    .map((x) => x.p);
+  const answer = scored.length
+    ? `The approved plan says: ${scored.map((p) => p.text).join(' ')}`
+    : 'The approved plan does not cover this question. The school nurse will follow up with you.';
+  return {
+    model: 'mock-1',
+    rawText: JSON.stringify({
+      answer,
+      citations: scored.map((p) => p.pid),
+      notInPlan: scored.length === 0,
+      reviewNotes: ['Development provider: answer assembled from plan text by word overlap.'],
+    }),
+  };
+}
+
+/** A visibly marked pseudo-translation that keeps every number, name and placeholder unchanged. */
+function planTranslation({ paragraphs = [], language = 'xx' }) {
+  return {
+    model: 'mock-1',
+    rawText: JSON.stringify({
+      paragraphs: paragraphs.map((p) => ({ id: p.pid, text: `[${language}] ${p.text}` })),
+      reviewNotes: ['Development provider: this is not a real translation.'],
     }),
   };
 }

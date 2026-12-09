@@ -26,6 +26,7 @@ import { FileList, FileUploader } from './FileUploader.jsx';
 import { useFamilyStudent, useRefreshClinical } from './hooks.js';
 import { ClinicalChip, RecordedSeverity } from './labels.jsx';
 import { PlanView } from './PlanView.jsx';
+import { PlanQuestionsPanel, TranslatedPlanPanel } from '../family/FamilyPlanPanels.jsx';
 
 const KIND_LABEL = { add: 'Add an allergy', update: 'Change an allergy', remove: 'Remove an allergy' };
 
@@ -35,7 +36,7 @@ const KIND_LABEL = { add: 'Add an allergy', update: 'Change an allergy', remove:
  */
 export function ChildDetailPage() {
   const { studentId = '' } = useParams();
-  const { school, base } = useSchool();
+  const { school, base, can } = useSchool();
   const q = useFamilyStudent(school.id, studentId);
   const [proposing, setProposing] = useState(/** @type {any} */ (null));
   const [withdrawing, setWithdrawing] = useState(/** @type {any} */ (null));
@@ -186,6 +187,9 @@ export function ChildDetailPage() {
           </Button>
         ) : null}
       </Panel>
+
+      {d.plan.current ? <TranslatedPlanPanel studentId={studentId} /> : null}
+      {d.plan.current && can('planQuestion.ask') ? <PlanQuestionsPanel studentId={studentId} /> : null}
 
       <Panel title="Your updates" padded={false}>
         {d.changeRequests.length === 0 ? (

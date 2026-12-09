@@ -85,6 +85,7 @@ export async function runAi({ prompt, school, actorId = null, ctx, meta = {}, su
     try {
       response = await Promise.race([
         provider.generateStructured({
+          task: prompt.task,
           system: prompt.system,
           input,
           jsonSchema: prompt.jsonSchema,
@@ -137,7 +138,11 @@ export async function runAi({ prompt, school, actorId = null, ctx, meta = {}, su
   }
   const parsed = prompt.outputSchema.safeParse(json);
   if (!parsed.success) return reject('AI_OUTPUT_INVALID');
-  output = prompt.postValidate ? prompt.postValidate(parsed.data, ctx) : parsed.data;
+  // A prompt's domain check returns null when the output cannot be trusted (for example an answer
+  // that cites paragraphs the plan does not have); nothing from it is kept.
+  const checked = prompt.postValidate ? prompt.postValidate(parsed.data, ctx) : parsed.data;
+  if (checked === null || checked === undefined) return reject('AI_OUTPUT_UNGROUNDED');
+  output = checked;
   aiRun.status = 'succeeded';
   return finish();
 }

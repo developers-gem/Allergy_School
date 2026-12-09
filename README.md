@@ -2,7 +2,7 @@
 
 A multi-school platform for managing student food allergies: emergency plans, cafeteria checks, staff training, family communication and incident review. It is being rebuilt from a single-school prototype as a React PWA, a Node.js/Express API on MongoDB, and a Flutter mobile app.
 
-> **Status:** Phase 5 of 10 is complete. The backend covers auth, schools, memberships, roles, invitations, audit, platform onboarding, classes and groups, students and guardian links, allergy records with nurse verification, family update requests, signed-URL document uploads, versioned emergency plans, a server-side AI gateway (mock by default, one env-configured real adapter, Zod-validated drafts, redaction, metadata-only logging, a per-school toggle) and the cafeteria workflow (menu, label review with AI drafts that a person confirms, a deterministic matcher against verified allergies, five immutable decisions, nurse escalation). The React web app covers all of these. There is no mobile client yet. See [the roadmap](docs/phase-5/README.md#roadmap).
+> **Status:** Phase 6 of 10 is complete. The backend covers auth, schools, memberships, roles, invitations, audit, platform onboarding, classes and groups, students and guardian links, allergy records with nurse verification, family update requests, signed-URL document uploads, versioned emergency plans, a server-side AI gateway (mock by default, one env-configured real adapter, Zod-validated drafts, redaction, metadata-only logging, a per-school toggle), the cafeteria workflow (label review with AI drafts that a person confirms, a deterministic allergen matcher, immutable decisions, nurse escalation), staff training (server-scored quizzes, immutable completion records, an idempotent reminder job), student-scoped messaging with live updates, in-app and email notifications with preferences, and a family portal (home dashboard, plan questions answered by a nurse from an AI draft, plan translations with fidelity checks). The React web app covers all of these. There is no mobile client yet. See [the roadmap](docs/phase-6/README.md#roadmap).
 
 ## Repository layout
 
@@ -16,6 +16,7 @@ A multi-school platform for managing student food allergies: emergency plans, ca
 | `docs/phase-3/`         | Phase 3 report                                                                                                                |
 | `docs/phase-4/`         | Phase 4 report                                                                                                                |
 | `docs/phase-5/`         | Phase 5 report                                                                                                                |
+| `docs/phase-6/`         | Phase 6 report                                                                                                                |
 | `web/`                  | React web app (Vite, React Router, TanStack Query, Tailwind, Radix), component tests and Playwright e2e                       |
 | `docs/api/openapi.json` | Generated OpenAPI 3.1 document (`npm run build`)                                                                              |
 | `mobile/`               | Not created yet (Phase 9)                                                                                                     |

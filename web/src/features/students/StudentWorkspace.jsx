@@ -33,6 +33,7 @@ import { StudentFormDrawer } from './StudentForm.jsx';
 import { AllergiesTab } from '../clinical/AllergiesTab.jsx';
 import { PlanTab } from '../clinical/PlanTab.jsx';
 import { HistoryTab } from '../clinical/HistoryTab.jsx';
+import { TranslationsTab } from '../translations/TranslationsTab.jsx';
 
 /**
  * Student workspace (spec §8.4): sticky identity header plus route tabs. Tabs are shown only to people
@@ -112,6 +113,7 @@ export function StudentWorkspace() {
             { to: `${wbase}/allergies`, label: 'Allergies' },
             showPlan && { to: `${wbase}/plan`, label: 'Emergency plan' },
             { to: `${wbase}/family`, label: 'Family' },
+            can('translation.generate') && { to: `${wbase}/translations`, label: 'Translations' },
             clinical && { to: `${wbase}/history`, label: 'History' },
           ].filter(Boolean)}
         />
@@ -121,6 +123,9 @@ export function StudentWorkspace() {
         <Route path="allergies" element={<AllergiesTab student={s} />} />
         {showPlan ? <Route path="plan" element={<PlanTab student={s} />} /> : null}
         {clinical ? <Route path="history" element={<HistoryTab student={s} />} /> : null}
+        {can('translation.generate') ? (
+          <Route path="translations" element={<TranslationsTab student={s} />} />
+        ) : null}
         <Route path="family" element={<FamilyTab student={s} canEdit={can('student.write')} />} />
         <Route path="*" element={<Navigate to={wbase} replace />} />
       </Routes>

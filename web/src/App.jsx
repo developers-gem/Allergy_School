@@ -34,6 +34,16 @@ import { NewLabelPage } from './features/cafeteria/NewLabelPage.jsx';
 import { ReviewPage, ReviewsPage } from './features/cafeteria/ReviewPage.jsx';
 import { EscalationsPage } from './features/cafeteria/EscalationsPage.jsx';
 import { PrintPlanPage } from './features/clinical/PrintPlanPage.jsx';
+import { NotificationsPage } from './features/notifications/NotificationsPage.jsx';
+import { MessagesPage } from './features/messages/MessagesPage.jsx';
+import { MyTrainingPage } from './features/training/MyTrainingPage.jsx';
+import { CoursePage } from './features/training/CoursePage.jsx';
+import { CompletionPage } from './features/training/CompletionPage.jsx';
+import { TrainingAdminPage } from './features/training/TrainingAdminPage.jsx';
+import { PlanQuestionsPage } from './features/plan-questions/PlanQuestionsPage.jsx';
+import { PlanQuestionPage } from './features/plan-questions/PlanQuestionPage.jsx';
+import { TranslationReviewPage } from './features/translations/TranslationReviewPage.jsx';
+import { FamilyDashboardPage } from './features/family/FamilyDashboardPage.jsx';
 
 export function createQueryClient() {
   return new QueryClient({
@@ -84,7 +94,18 @@ export function AppRoutes() {
         </Route>
         <Route path="/s/:schoolId" element={<SchoolLayout />}>
           <Route index element={<OverviewPage />} />
+          <Route path="home" element={<FamilyDashboardPage />} />
           <Route path="children" element={<MyChildrenPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="messages" element={<MessagesPage />} />
+          <Route path="messages/:threadId" element={<MessagesPage />} />
+          <Route path="training" element={<MyTrainingPage />} />
+          <Route path="training/courses/:courseId" element={<CoursePage />} />
+          <Route path="training/completions/:completionId" element={<CompletionPage />} />
+          <Route path="training/manage/*" element={<TrainingAdminPage />} />
+          <Route path="plan-questions" element={<PlanQuestionsPage />} />
+          <Route path="plan-questions/:questionId" element={<PlanQuestionPage />} />
+          <Route path="translations/:translationId" element={<TranslationReviewPage />} />
           <Route path="children/:studentId" element={<ChildDetailPage />} />
           <Route path="reviews" element={<ReviewQueuePage />} />
           <Route path="plans" element={<PlansWorklistPage />} />

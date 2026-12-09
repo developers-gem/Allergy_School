@@ -44,7 +44,14 @@ describe('schoolNav', () => {
   it('shows only what the permissions allow', () => {
     const teacher = new Set(['student.read', 'school.read']);
     const nav = schoolNav('/s/1', (...p) => p.every((x) => teacher.has(x)), ['teacher']);
-    expect(labels(nav)).toEqual(['Overview', 'Students', 'Classes & groups']);
+    expect(labels(nav)).toEqual(['Overview', 'Students', 'Messages', 'Notifications', 'Classes & groups']);
+  });
+  it('shows training and plan questions by permission', () => {
+    const nurse = new Set(['school.read', 'training.take', 'planQuestion.draft']);
+    const nav = schoolNav('/s/1', (...p) => p.every((x) => nurse.has(x)), ['nurse']);
+    expect(labels(nav)).toEqual(expect.arrayContaining(['Plan questions', 'My training']));
+    expect(labels(nav)).not.toContain('Training admin');
+    expect(labels(schoolNav('/s/1', () => true, ['school_admin']))).toContain('Training admin');
   });
   it('shows everything to an administrator', () => {
     const nav = schoolNav('/s/1', () => true, ['school_admin']);
@@ -67,9 +74,14 @@ describe('schoolNav', () => {
     const nav = schoolNav('/s/1', (...p) => p.every((x) => nurse.has(x)), ['nurse']);
     expect(labels(nav)).toEqual(expect.arrayContaining(['Family updates', 'Emergency plans']));
   });
-  it('gives family-only accounts a single children page', () => {
+  it('gives family-only accounts a home, their children, messages and notifications', () => {
     const nav = schoolNav('/s/1', () => false, ['guardian']);
-    expect(labels(nav)).toEqual(['My children']);
-    expect(nav[0].items[0].to).toBe('/s/1/children');
+    expect(labels(nav)).toEqual(['Home', 'My children', 'Messages', 'Notifications']);
+    expect(nav[0].items.map((i) => i.to)).toEqual([
+      '/s/1/home',
+      '/s/1/children',
+      '/s/1/messages',
+      '/s/1/notifications',
+    ]);
   });
 });

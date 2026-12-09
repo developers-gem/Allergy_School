@@ -114,6 +114,8 @@ export function createModuleRouter(registry) {
         tenant: req.tenant,
       };
       const result = await def.handler(ctx);
+      // Streaming handlers (server-sent events) answer the request themselves.
+      if (res.headersSent) return undefined;
       const status = def.status ?? 200;
       if (status === 204 || result === undefined) return res.status(status === 200 ? 204 : status).end();
       if (result instanceof Paged) return res.status(status).json({ data: result.data, meta: result.meta });

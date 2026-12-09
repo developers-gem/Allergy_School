@@ -111,44 +111,14 @@ export const emails = {
       ],
     }),
   /** Deliberately generic: no student, allergen or family details. */
-  escalationOpened: (to, schoolName, url) =>
+  /** Operational notifications: the generic catalogue text only (see NOTIFICATION_TYPES). */
+  notification: (to, schoolName, title, body, url) =>
     sendMail({
       to,
-      subject: 'A cafeteria review needs the nurse',
-      heading: 'A cafeteria review needs the nurse',
-      paragraphs: [
-        `Cafeteria staff at ${schoolName} escalated a food review to the nurse. Sign in to see it.`,
-      ],
-      action: { label: 'Open escalations', url },
-    }),
-  reviewWaiting: (to, schoolName, url) =>
-    sendMail({
-      to,
-      subject: 'An update is waiting for review',
-      heading: 'An update is waiting for review',
-      paragraphs: [`A family at ${schoolName} submitted an allergy update. Sign in to review it.`],
-      action: { label: 'Open the review queue', url },
-    }),
-  changeRequestDecided: (to, schoolName, url) =>
-    sendMail({
-      to,
-      subject: 'Your update was reviewed',
-      heading: 'Your update was reviewed',
-      paragraphs: [
-        `The school nurse at ${schoolName} reviewed an update you sent. Sign in to see the result.`,
-      ],
+      subject: title,
+      heading: title,
+      paragraphs: [`${body} (${schoolName})`, 'Sign in to Allergy School to see the details.'],
       action: { label: 'Open Allergy School', url },
-    }),
-  plansDueForReview: (to, schoolName, dueCount, expiredCount, url) =>
-    sendMail({
-      to,
-      subject: 'Emergency plans need review',
-      heading: 'Emergency plans need review',
-      paragraphs: [
-        `${schoolName}: ${dueCount} emergency plan(s) reach their review date within 30 days and ${expiredCount} have passed it.`,
-        'Sign in to see which plans need attention.',
-      ],
-      action: { label: 'Open plan reviews', url },
     }),
   sessionAlert: (to) =>
     sendMail({

@@ -174,3 +174,67 @@ export async function signOut() {
     setSession(null);
   }
 }
+
+/**
+ * Split one server-sent event block into its name and JSON data.
+ * @param {string} block text between blank lines
+ * @returns {{ event: string, data: any } | null}
+ */
+export function parseSseBlock(block) {
+  let event = 'message';
+  const data = [];
+  for (const line of block.split('\n')) {
+    if (line.startsWith(':')) continue; // comment / heartbeat
+    if (line.startsWith('event:')) event = line.slice(6).trim();
+    else if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
+  }
+  if (!data.length && event === 'message') return null;
+  let parsed = null;
+  try {
+    parsed = data.length ? JSON.parse(data.join('\n')) : null;
+  } catch {
+    parsed = null;
+  }
+  return { event, data: parsed };
+}
+
+/**
+ * Read a server-sent event stream with the session's bearer token (the browser's EventSource cannot
+ * send an Authorization header). Resolves when the stream ends; rejects on failure. Events carry
+ * ids only: callers refetch through the normal API, which re-checks access.
+ * @param {string} path path under /api/v1
+ * @param {(event: string, data: any) => void} onEvent
+ * @param {AbortSignal} signal
+ */
+export async function streamEvents(path, onEvent, signal) {
+  const open = () =>
+    fetch(`${API_BASE}${path}`, {
+      headers: {
+        Accept: 'text/event-stream',
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      credentials: 'same-origin',
+      signal,
+    });
+  let res = await open();
+  if (res.status === 401 && accessToken) {
+    if (!(await refreshSession())) return;
+    res = await open();
+  }
+  if (!res.ok) throw new ApiError(res.status, 'STREAM_FAILED', 'Live updates are unavailable.');
+  const reader = res.body?.getReader?.();
+  if (!reader) throw new ApiError(0, 'STREAM_UNSUPPORTED', 'Live updates are not supported here.');
+  const decoder = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buf += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+    let i;
+    while ((i = buf.indexOf('\n\n')) >= 0) {
+      const parsed = parseSseBlock(buf.slice(0, i));
+      buf = buf.slice(i + 2);
+      if (parsed) onEvent(parsed.event, parsed.data);
+    }
+  }
+}

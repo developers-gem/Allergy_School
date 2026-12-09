@@ -41,6 +41,18 @@ function toApiError(err) {
     return new ApiError(422, 'VALIDATION_FAILED', 'Some fields are invalid.', details);
   }
   if (err instanceof mongoose.Error.CastError) return new ApiError(404, 'NOT_FOUND', 'Not found.');
+  if (err?.name === 'CompletionImmutableError')
+    return new ApiError(
+      409,
+      'COMPLETION_LOCKED',
+      'Training records cannot be changed. Void it with a reason instead.',
+    );
+  if (err?.name === 'TranslationLockedError')
+    return new ApiError(
+      409,
+      'TRANSLATION_LOCKED',
+      'An approved translation cannot be edited. Start a new translation.',
+    );
   if (err?.name === 'DecisionImmutableError')
     return new ApiError(409, 'DECISION_LOCKED', 'Cafeteria decisions cannot be changed. Start a new review.');
   if (err?.name === 'PlanVersionImmutableError')
