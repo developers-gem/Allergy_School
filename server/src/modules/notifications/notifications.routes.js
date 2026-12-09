@@ -25,6 +25,16 @@ export function registerNotificationRoutes(route) {
     },
   });
   route({
+    method: 'get',
+    path: '/schools/:schoolId/notifications/:notificationId',
+    access: 'school',
+    permission: 'school.read',
+    tag,
+    params: idParams,
+    summary: 'One of my notifications (used to open a push message)',
+    handler: ({ tenant, auth, params }) => svc.getMine(tenant.schoolId, auth.userId, params.notificationId),
+  });
+  route({
     method: 'post',
     path: '/schools/:schoolId/notifications/:notificationId/read',
     access: 'school',

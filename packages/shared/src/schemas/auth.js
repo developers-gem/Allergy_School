@@ -51,3 +51,14 @@ export const updateMeSchema = z
   })
   .partial()
   .strict();
+
+// ---- Mobile devices (push) ----------------------------------------------------------------------
+export const DEVICE_PLATFORMS = ['ios', 'android'];
+export const deviceRegisterSchema = z
+  .object({
+    /** The FCM registration token for this install. */
+    token: z.string().trim().min(20).max(4096),
+    platform: z.enum(DEVICE_PLATFORMS),
+  })
+  .strict();
+export const deviceUnregisterSchema = z.object({ token: z.string().trim().min(20).max(4096) }).strict();

@@ -11,6 +11,7 @@ export default [
       'docs/**',
       '**/coverage/**',
       'prototype-src/**',
+      'mobile/**',
       'web/dist/**',
       'web/test-results/**',
       'web/playwright-report/**',

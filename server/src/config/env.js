@@ -71,6 +71,15 @@ const schema = z.object({
   AI_TIMEOUT_MS: int(30000),
   /** Largest model response accepted, in bytes. Anything bigger is rejected unread. */
   AI_MAX_OUTPUT_BYTES: int(65536),
+  /**
+   * Mobile push. none: off (default). log: record that a push would be sent (development, e2e).
+   * fcm: Firebase Cloud Messaging HTTP v1 (APNs through FCM). Payloads are data-only and generic.
+   */
+  PUSH_PROVIDER: z.enum(['none', 'log', 'fcm']).default('none'),
+  FCM_PROJECT_ID: z.string().optional().default(''),
+  FCM_CLIENT_EMAIL: z.string().optional().default(''),
+  /** The service account's private key (PEM). Provide it through the secrets manager, never in code. */
+  FCM_PRIVATE_KEY: z.string().optional().default(''),
 });
 
 /** @typedef {z.infer<typeof schema> & { isProduction: boolean, isTest: boolean, corsOrigins: string[], apiDocsEnabled: boolean, planJobsEnabled: boolean, aiProvider: 'mock'|'openai'|'none' }} Env */
@@ -99,6 +108,9 @@ export function loadEnv(source = process.env) {
     if (env.AI_PROVIDER === 'mock') missing.push('AI_PROVIDER=openai or none (mock is not allowed)');
     if (env.AI_PROVIDER === 'openai' && (!env.AI_OPENAI_API_KEY || !env.AI_OPENAI_MODEL))
       missing.push('AI_OPENAI_API_KEY/AI_OPENAI_MODEL');
+    if (env.PUSH_PROVIDER === 'log') missing.push('PUSH_PROVIDER=fcm or none (log is not allowed)');
+    if (env.PUSH_PROVIDER === 'fcm' && (!env.FCM_PROJECT_ID || !env.FCM_CLIENT_EMAIL || !env.FCM_PRIVATE_KEY))
+      missing.push('FCM_PROJECT_ID/FCM_CLIENT_EMAIL/FCM_PRIVATE_KEY');
     if (missing.length) throw new Error(`Production configuration incomplete: ${missing.join(', ')}`);
   }
   return {

@@ -1,2 +1,8 @@
 docs/
 package-lock.json
+mobile/build/
+mobile/.dart_tool/
+mobile/android/
+mobile/ios/
+mobile/test/widgets/goldens/
+mobile/pubspec.yaml

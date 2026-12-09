@@ -16,6 +16,7 @@ import { createModuleRouter } from './http/route.js';
 import { buildOpenApiDocument } from './http/openapi.js';
 import { registerAuthRoutes } from './modules/auth/auth.routes.js';
 import { registerMeRoutes } from './modules/users/me.routes.js';
+import { registerDeviceRoutes } from './modules/devices/devices.routes.js';
 import { registerSchoolRoutes } from './modules/schools/schools.routes.js';
 import { registerMemberRoutes } from './modules/memberships/members.routes.js';
 import { registerInvitationRoutes } from './modules/invitations/invitations.routes.js';
@@ -98,6 +99,7 @@ export function createApp(options = {}) {
   const authLimiter = limiter(options.authPerMinute ?? e.RATE_LIMIT_AUTH_PER_MIN, 'auth');
   registerAuthRoutes(route, { authLimiter });
   registerMeRoutes(route);
+  registerDeviceRoutes(route);
   registerPlatformRoutes(route);
   registerSchoolRoutes(route);
   registerMemberRoutes(route);

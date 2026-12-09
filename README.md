@@ -2,7 +2,7 @@
 
 A multi-school platform for managing student food allergies: emergency plans, cafeteria checks, staff training, family communication and incident review. It is being rebuilt from a single-school prototype as a React PWA, a Node.js/Express API on MongoDB, and a Flutter mobile app.
 
-> **Status:** Phase 8 of 10 is complete. The backend covers auth, schools, memberships, roles, invitations, audit, platform onboarding, classes and groups, students and guardian links, allergy records with nurse verification, family update requests, signed-URL document uploads, versioned emergency plans, a server-side AI gateway (mock by default, one env-configured real adapter, Zod-validated drafts, redaction, metadata-only logging, a per-school toggle), the cafeteria workflow (label review with AI drafts that a person confirms, a deterministic allergen matcher, immutable decisions, nurse escalation), staff training (server-scored quizzes, immutable completion records, an idempotent reminder job), student-scoped messaging with live updates, in-app and email notifications with preferences, a family portal (home dashboard, plan questions answered by a nurse from an AI draft, plan translations with fidelity checks), and emergency mode (the approved plan as a one-tap checklist with append-only, server-timestamped steps), incident reports drafted by AI from the recorded timeline and signed by the nurse as immutable records with addenda, per-class emergency drills, privacy-safe activity analytics (small counts suppressed, AI insights over counts only, kept as drafts), operational tasks (state machine, immutable history, comments, attachments, read-only AI blocker and priority review), nurse-approved emergency guides and role briefings with staff acknowledgements, and a staff plan assistant that answers from the approved plan with citations. The React web app covers all of these. There is no mobile client yet. See [the roadmap](docs/phase-8/README.md#roadmap).
+> **Status:** Phase 9 of 10 is complete. The backend covers auth, schools, memberships, roles, invitations, audit, platform onboarding, classes and groups, students and guardian links, allergy records with nurse verification, family update requests, signed-URL document uploads, versioned emergency plans, a server-side AI gateway (mock by default, one env-configured real adapter, Zod-validated drafts, redaction, metadata-only logging, a per-school toggle), the cafeteria workflow (label review with AI drafts that a person confirms, a deterministic allergen matcher, immutable decisions, nurse escalation), staff training (server-scored quizzes, immutable completion records, an idempotent reminder job), student-scoped messaging with live updates, in-app and email notifications with preferences, a family portal (home dashboard, plan questions answered by a nurse from an AI draft, plan translations with fidelity checks), and emergency mode (the approved plan as a one-tap checklist with append-only, server-timestamped steps), incident reports drafted by AI from the recorded timeline and signed by the nurse as immutable records with addenda, per-class emergency drills, privacy-safe activity analytics (small counts suppressed, AI insights over counts only, kept as drafts), operational tasks (state machine, immutable history, comments, attachments, read-only AI blocker and priority review), nurse-approved emergency guides and role briefings with staff acknowledgements, and a staff plan assistant that answers from the approved plan with citations. The React web app covers all of these. A Flutter app in `mobile/` covers the staff and guardian flows on phones, with push notifications that carry only a type and ids. Native Android and iOS builds have not been produced yet (see the Phase 9 gaps). See [the roadmap](docs/phase-9/README.md#roadmap).
 
 ## Repository layout
 
@@ -19,9 +19,10 @@ A multi-school platform for managing student food allergies: emergency plans, ca
 | `docs/phase-6/`         | Phase 6 report                                                                                                                |
 | `docs/phase-7/`         | Phase 7 report                                                                                                                |
 | `docs/phase-8/`         | Phase 8 report                                                                                                                |
+| `docs/phase-9/`         | Phase 9 report                                                                                                                |
 | `web/`                  | React web app (Vite, React Router, TanStack Query, Tailwind, Radix), component tests and Playwright e2e                       |
 | `docs/api/openapi.json` | Generated OpenAPI 3.1 document (`npm run build`)                                                                              |
-| `mobile/`               | Not created yet (Phase 9)                                                                                                     |
+| `mobile/`               | Flutter app for iOS and Android (see `mobile/README.md`)                                                                      |
 
 ## Requirements
 
@@ -102,6 +103,8 @@ End-to-end and accessibility tests. These start their own in-memory MongoDB, see
 ```bash
 npm run e2e -- --trace off
 ```
+
+The mobile checks (Flutter 3.50 or later) are listed in [`mobile/README.md`](mobile/README.md#checks).
 
 ## Security notes
 
