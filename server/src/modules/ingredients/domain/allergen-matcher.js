@@ -262,8 +262,8 @@ export const SYNONYMS = {
 const STATEMENT_RE =
   /(may contain|may also contain|contains|produced|processed|made|manufactured|packed|prepared)\b[^.\n]*/gi;
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// eslint-disable-next-line security/detect-non-literal-regexp -- terms are regex-escaped
 const wordRe = (term) =>
+  // eslint-disable-next-line security/detect-non-literal-regexp -- terms are regex-escaped
   new RegExp(`(?<![\\p{L}\\p{N}])${escape(term).replace(/\\? /g, '[\\s-]+')}(?![\\p{L}\\p{N}])`, 'giu');
 
 /** Same normalization as allergy records ("Tree nuts" → "tree_nuts"). */

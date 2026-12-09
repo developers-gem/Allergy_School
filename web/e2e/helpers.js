@@ -36,6 +36,12 @@ export const linkFrom = (mail) => {
 
 /** Serious and critical WCAG A/AA violations fail the test. */
 export async function expectNoA11yViolations(page) {
+  // Scan the settled page: fade-in animations (toasts, dialogs) briefly lower measured contrast.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

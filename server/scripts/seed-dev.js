@@ -16,6 +16,7 @@ import { Student } from '../src/modules/students/student.model.js';
 import { StudentGuardian } from '../src/modules/students/student-guardian.model.js';
 import { allergyRecordInputSchema, planApprovalSchema, planDraftInputSchema } from '@allergy-school/shared';
 import { AllergyRecord } from '../src/modules/allergies/allergy-record.model.js';
+import { MenuItem } from '../src/modules/cafeteria/cafeteria.models.js';
 import { EmergencyPlan } from '../src/modules/emergency-plans/plan.model.js';
 import { createAllergy, verifyAllergy } from '../src/modules/allergies/allergies.service.js';
 import {
@@ -279,6 +280,22 @@ try {
   console.log(
     '  clinical      DEMO-0001: 1 verified + 1 unverified allergy, 1 approved plan (all fictional)',
   );
+  // Cafeteria: one fictional menu item for today, not yet reviewed.
+  {
+    const servedOn = localDate(school.timezone);
+    const name = 'Satay noodle bowl (FICTIONAL)';
+    if (!(await MenuItem.exists({ schoolId: school._id, name, servedOn })))
+      await MenuItem.create({
+        schoolId: school._id,
+        name,
+        servedOn,
+        mealPeriod: 'lunch',
+        ingredientsText: 'Rice noodles, peanut sauce, carrots, lime',
+        declaredAllergens: [],
+        notes: 'Fictional development menu item.',
+      });
+  }
+  console.log('  cafeteria     1 fictional menu item for today (not reviewed)');
   console.log('  structure     1 department, 2 classrooms, 1 group; 4 fictional students; teacher → Room 21');
   console.log(`Seeded "${school.name}" (${school.id}). All accounts use SEED_PASSWORD.`);
 } finally {

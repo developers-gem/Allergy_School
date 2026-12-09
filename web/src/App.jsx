@@ -29,6 +29,10 @@ import { AuditPage } from './features/audit/AuditPage.jsx';
 import { ChildDetailPage } from './features/clinical/ChildDetailPage.jsx';
 import { ReviewQueuePage } from './features/clinical/ReviewQueuePage.jsx';
 import { PlansWorklistPage } from './features/clinical/PlansWorklistPage.jsx';
+import { MenuPage } from './features/cafeteria/MenuPage.jsx';
+import { NewLabelPage } from './features/cafeteria/NewLabelPage.jsx';
+import { ReviewPage, ReviewsPage } from './features/cafeteria/ReviewPage.jsx';
+import { EscalationsPage } from './features/cafeteria/EscalationsPage.jsx';
 import { PrintPlanPage } from './features/clinical/PrintPlanPage.jsx';
 
 export function createQueryClient() {
@@ -84,6 +88,11 @@ export function AppRoutes() {
           <Route path="children/:studentId" element={<ChildDetailPage />} />
           <Route path="reviews" element={<ReviewQueuePage />} />
           <Route path="plans" element={<PlansWorklistPage />} />
+          <Route path="cafeteria" element={<MenuPage />} />
+          <Route path="cafeteria/labels/new" element={<NewLabelPage />} />
+          <Route path="cafeteria/reviews" element={<ReviewsPage />} />
+          <Route path="cafeteria/reviews/:reviewId" element={<ReviewPage />} />
+          <Route path="cafeteria/escalations" element={<EscalationsPage />} />
           <Route path="students/:studentId/plan/print" element={<PrintPlanPage />} />
           <Route path="students" element={<StudentsPage />} />
           <Route path="students/:studentId/*" element={<StudentWorkspace />} />

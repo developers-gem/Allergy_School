@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 /**
  * The school currently open, with the signed-in member's effective permissions there.
  * Navigation and actions are shaped by these permissions; the API enforces them independently.
- * @typedef {{ id: string, name: string, timezone: string, status: string, myRoles: string[], myPermissions: string[] }} SchoolInfo
+ * @typedef {{ id: string, name: string, timezone: string, status: string, myRoles: string[], myPermissions: string[], settings?: { aiEnabled?: boolean } }} SchoolInfo
  */
 export const SchoolContext = createContext(
   /** @type {null | { school: SchoolInfo, can: (...perms: string[]) => boolean, base: string }} */ (null),

@@ -38,6 +38,7 @@ export default async function globalSetup() {
     PORT: String(API_PORT),
     MONGODB_URI: replSet.getUri('allergy_school_e2e'),
     SEED_PASSWORD,
+    AI_PROVIDER: 'mock',
     MAIL_TRANSPORT: 'file',
     MAIL_FILE_DIR: mailDir,
     STORAGE_DRIVER: 'local',

@@ -5,6 +5,7 @@ import { timeZones } from '../../lib/format.js';
 import { useSchool } from '../../lib/school.jsx';
 import {
   Button,
+  Checkbox,
   FormField,
   InlineAlert,
   PageHeader,
@@ -25,6 +26,7 @@ const fromSchool = (s) => ({
   region: s.address?.region ?? '',
   postalCode: s.address?.postalCode ?? '',
   country: s.address?.country ?? 'US',
+  aiEnabled: s.settings?.aiEnabled !== false,
 });
 
 export function SettingsPage() {
@@ -57,6 +59,7 @@ export function SettingsPage() {
             postalCode: form.postalCode,
             country: form.country,
           },
+          settings: { aiEnabled: form.aiEnabled },
         },
       });
       await qc.invalidateQueries({ queryKey: ['school', school.id] });
@@ -130,6 +133,14 @@ export function SettingsPage() {
               <TextInput value={form.country} maxLength={2} onChange={set('country')} />
             </FormField>
           </div>
+        </Panel>
+        <Panel title="AI help">
+          <Checkbox
+            label="Let AI prepare drafts of food labels"
+            description="Student names and numbers are removed before anything is sent. Drafts are always checked by staff, never decide anything, and every workflow works with this off."
+            checked={form.aiEnabled}
+            onCheckedChange={(v) => setForm((f) => ({ ...f, aiEnabled: v === true }))}
+          />
         </Panel>
         <div className="flex justify-end">
           <Button type="submit" loading={busy}>

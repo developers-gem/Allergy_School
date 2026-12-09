@@ -1,8 +1,8 @@
 // @ts-check
 /**
- * Prototype assessment options (3), ported unchanged for parity. Phase 5 replaces these with the five
- * decisions required by the brief (safe per reviewed information, potential allergen, further
- * verification, unable to determine, escalated to nurse).
+ * Prototype assessment options (3), kept unchanged as the Phase 2 parity record. The live workflow
+ * uses the five outcomes in `CAFETERIA_DECISIONS` (@allergy-school/shared). The brief's "safe per
+ * reviewed information" became `no_allergen_identified`, because the product never says "safe".
  */
 export const assessmentOptions = /** @type {const} */ ([
   { value: 'potential_allergen', label: 'Potential allergen concern' },

@@ -1,6 +1,9 @@
 // @ts-check
 import {
   Building2,
+  ClipboardCheck,
+  Stethoscope,
+  UtensilsCrossed,
   ClipboardList,
   FileHeart,
   Inbox,
@@ -39,6 +42,27 @@ export function schoolNav(base, can, roles) {
           to: `${base}/plans`,
           label: 'Emergency plans',
           icon: FileHeart,
+        },
+        can('escalation.resolve') && {
+          to: `${base}/cafeteria/escalations`,
+          label: 'Cafeteria escalations',
+          icon: Stethoscope,
+        },
+      ],
+    },
+    {
+      label: 'Cafeteria',
+      items: [
+        can('cafeteria.review') && {
+          to: `${base}/cafeteria`,
+          label: 'Menu',
+          icon: UtensilsCrossed,
+          end: true,
+        },
+        can('cafeteria.review') && {
+          to: `${base}/cafeteria/reviews`,
+          label: 'Label reviews',
+          icon: ClipboardCheck,
         },
       ],
     },
