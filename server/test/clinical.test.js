@@ -173,28 +173,36 @@ describe('allergy records', () => {
     });
 
     // A verifier can confirm an edit matches the verified source; a flag alone is not an edit.
-    await w.as(w.nurse).post(`/students/${w.kidA.id}/allergies/${rec.id}/verification`, { decision: 'verified' });
-    const kept = await w.as(w.nurse).patch(`/students/${w.kidA.id}/allergies/${rec.id}`, { exposureNotes: 'Typo fixed', keepVerified: true });
+    await w
+      .as(w.nurse)
+      .post(`/students/${w.kidA.id}/allergies/${rec.id}/verification`, { decision: 'verified' });
+    const kept = await w.as(w.nurse).patch(`/students/${w.kidA.id}/allergies/${rec.id}`, {
+      exposureNotes: 'Typo fixed',
+      keepVerified: true,
+    });
     expect(kept.body.data.verificationStatus).toBe('verified');
-    expect((await w.as(w.nurse).patch(`/students/${w.kidA.id}/allergies/${rec.id}`, { keepVerified: true })).status).toBe(422);
+    expect(
+      (await w.as(w.nurse).patch(`/students/${w.kidA.id}/allergies/${rec.id}`, { keepVerified: true }))
+        .status,
+    ).toBe(422);
 
     const entries = await AuditLog.find({ 'entity.type': 'AllergyRecord' }).lean();
     expect(entries.map((e) => e.action)).toEqual(
       expect.arrayContaining(['allergy.created', 'allergy.verified', 'allergy.updated']),
     );
     expect(JSON.stringify(entries)).not.toMatch(/Peanut|Hives|epinephrine|peanut-free|Typo/i);
-    expect(entries.filter((e) => e.action === 'allergy.updated').map((e) => e.changes)).toEqual(expect.arrayContaining([['avoidanceInstructions'], ['exposureNotes']]));
+    expect(entries.filter((e) => e.action === 'allergy.updated').map((e) => e.changes)).toEqual(
+      expect.arrayContaining([['avoidanceInstructions'], ['exposureNotes']]),
+    );
   });
 
   it('never computes severity: the level is stored exactly as entered, and defaults to unspecified', async () => {
     const w = await world();
-    const r = await w
-      .as(w.nurse)
-      .post(`/students/${w.kidA.id}/allergies`, {
-        allergenLabel: 'Sesame',
-        category: 'food',
-        source: 'parent_report',
-      });
+    const r = await w.as(w.nurse).post(`/students/${w.kidA.id}/allergies`, {
+      allergenLabel: 'Sesame',
+      category: 'food',
+      source: 'parent_report',
+    });
     expect(r.body.data.recordedSeverity).toEqual({ asRecorded: '', level: 'unspecified' });
   });
 
@@ -292,13 +300,11 @@ describe('family change requests', () => {
     // Unverified records are not visible to families, so they cannot target them.
     expect(
       (
-        await w
-          .as(w.famA)
-          .post(`/family/students/${w.kidA.id}/change-requests`, {
-            kind: 'remove',
-            allergyRecordId: rec.id,
-            message: 'Outgrown',
-          })
+        await w.as(w.famA).post(`/family/students/${w.kidA.id}/change-requests`, {
+          kind: 'remove',
+          allergyRecordId: rec.id,
+          message: 'Outgrown',
+        })
       ).status,
     ).toBe(422);
     await w
@@ -306,13 +312,11 @@ describe('family change requests', () => {
       .post(`/students/${w.kidA.id}/allergies/${rec.id}/verification`, { decision: 'verified' });
 
     const upd = (
-      await w
-        .as(w.famA)
-        .post(`/family/students/${w.kidA.id}/change-requests`, {
-          kind: 'update',
-          allergyRecordId: rec.id,
-          proposed: { ...peanut, avoidanceInstructions: 'Also avoid peanut oil' },
-        })
+      await w.as(w.famA).post(`/family/students/${w.kidA.id}/change-requests`, {
+        kind: 'update',
+        allergyRecordId: rec.id,
+        proposed: { ...peanut, avoidanceInstructions: 'Also avoid peanut oil' },
+      })
     ).body;
     expect(upd.error?.code).toBe('VALIDATION_FAILED'); // `source` is not something families can set
     const upd2 = await w.as(w.famA).post(`/family/students/${w.kidA.id}/change-requests`, {
@@ -330,24 +334,20 @@ describe('family change requests', () => {
     await w
       .as(w.nurse)
       .post(`/students/${w.kidA.id}/allergies/${rec.id}/verification`, { decision: 'verified' });
-    const rm = await w
-      .as(w.famA)
-      .post(`/family/students/${w.kidA.id}/change-requests`, {
-        kind: 'remove',
-        allergyRecordId: rec.id,
-        message: 'Outgrown per allergist',
-      });
+    const rm = await w.as(w.famA).post(`/family/students/${w.kidA.id}/change-requests`, {
+      kind: 'remove',
+      allergyRecordId: rec.id,
+      message: 'Outgrown per allergist',
+    });
     const wd = await w
       .as(w.famA)
       .post(`/family/students/${w.kidA.id}/change-requests/${rm.body.data.id}/withdraw`);
     expect(wd.body.data.status).toBe('withdrawn');
-    const rm2 = await w
-      .as(w.famA)
-      .post(`/family/students/${w.kidA.id}/change-requests`, {
-        kind: 'remove',
-        allergyRecordId: rec.id,
-        message: 'Outgrown per allergist',
-      });
+    const rm2 = await w.as(w.famA).post(`/family/students/${w.kidA.id}/change-requests`, {
+      kind: 'remove',
+      allergyRecordId: rec.id,
+      message: 'Outgrown per allergist',
+    });
     await w.as(w.nurse).post(`/change-requests/${rm2.body.data.id}/decision`, { action: 'apply' });
     expect((await w.as(w.nurse).get(`/students/${w.kidA.id}/allergies`)).body.data).toHaveLength(0);
   });
@@ -360,23 +360,19 @@ describe('family access (IDOR)', () => {
     expect((await w.as(w.famA).get(`/family/students/${w.kidB.id}`)).status).toBe(404);
     expect(
       (
-        await w
-          .as(w.famA)
-          .post(`/family/students/${w.kidB.id}/change-requests`, {
-            kind: 'add',
-            proposed: { allergenLabel: 'Egg', category: 'food' },
-          })
+        await w.as(w.famA).post(`/family/students/${w.kidB.id}/change-requests`, {
+          kind: 'add',
+          proposed: { allergenLabel: 'Egg', category: 'food' },
+        })
       ).status,
     ).toBe(404);
     // Staff (non-guardian) membership cannot use family routes even for a real student.
     expect((await w.as(w.nurse).get(`/family/students/${w.kidA.id}`)).status).toBe(404);
     // Another family's request.
-    const theirs = await w
-      .as(w.famB)
-      .post(`/family/students/${w.kidB.id}/change-requests`, {
-        kind: 'add',
-        proposed: { allergenLabel: 'Egg', category: 'food' },
-      });
+    const theirs = await w.as(w.famB).post(`/family/students/${w.kidB.id}/change-requests`, {
+      kind: 'add',
+      proposed: { allergenLabel: 'Egg', category: 'food' },
+    });
     expect(
       (
         await w
@@ -403,39 +399,33 @@ describe('family access (IDOR)', () => {
     expect((await w.as(w.famA).post(`/files/${famBDoc.id}/download-url`)).status).toBe(404);
     expect(
       (
-        await w
-          .as(w.famA)
-          .post(`/family/students/${w.kidA.id}/change-requests`, {
-            kind: 'add',
-            proposed: { allergenLabel: 'Egg', category: 'food' },
-            documentIds: [nurseDoc.id],
-          })
+        await w.as(w.famA).post(`/family/students/${w.kidA.id}/change-requests`, {
+          kind: 'add',
+          proposed: { allergenLabel: 'Egg', category: 'food' },
+          documentIds: [nurseDoc.id],
+        })
       ).status,
     ).toBe(422);
     expect(
       (
-        await w
-          .as(w.famA)
-          .post('/files', {
-            purpose: 'allergy_document',
-            studentId: w.kidB.id,
-            filename: 'x.pdf',
-            mimeType: 'application/pdf',
-            sizeBytes: 10,
-          })
+        await w.as(w.famA).post('/files', {
+          purpose: 'allergy_document',
+          studentId: w.kidB.id,
+          filename: 'x.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 10,
+        })
       ).status,
     ).toBe(404);
     expect(
       (
-        await w
-          .as(w.famA)
-          .post('/files', {
-            purpose: 'plan_document',
-            studentId: w.kidA.id,
-            filename: 'x.pdf',
-            mimeType: 'application/pdf',
-            sizeBytes: 10,
-          })
+        await w.as(w.famA).post('/files', {
+          purpose: 'plan_document',
+          studentId: w.kidA.id,
+          filename: 'x.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 10,
+        })
       ).status,
     ).toBe(403);
   });
@@ -446,12 +436,10 @@ describe('family access (IDOR)', () => {
       { schoolId: w.school._id, userId: w.famA.user._id },
       { $set: { canSubmitUpdates: false } },
     );
-    const r = await w
-      .as(w.famA)
-      .post(`/family/students/${w.kidA.id}/change-requests`, {
-        kind: 'add',
-        proposed: { allergenLabel: 'Egg', category: 'food' },
-      });
+    const r = await w.as(w.famA).post(`/family/students/${w.kidA.id}/change-requests`, {
+      kind: 'add',
+      proposed: { allergenLabel: 'Egg', category: 'food' },
+    });
     expect(r.status).toBe(403);
     expect((await w.as(w.famA).get(`/family/students/${w.kidA.id}`)).body.data.canSubmitUpdates).toBe(false);
   });
@@ -579,11 +567,9 @@ describe('emergency plans', () => {
       (await w.as(w.nurse).post(`/students/${w.kidA.id}/plan/versions/${v.id}/reject`, { reason: '' }))
         .status,
     ).toBe(422);
-    const r = await w
-      .as(w.nurse)
-      .post(`/students/${w.kidA.id}/plan/versions/${v.id}/reject`, {
-        reason: 'Does not match the signed form',
-      });
+    const r = await w.as(w.nurse).post(`/students/${w.kidA.id}/plan/versions/${v.id}/reject`, {
+      reason: 'Does not match the signed form',
+    });
     expect(r.body.data.status).toBe('rejected');
     expect((await w.as(w.nurse).get(`/students/${w.kidA.id}/plan`)).body.data.status).toBe('none');
     expect((await w.as(w.nurse).post(`/students/${w.kidA.id}/plan/versions`, planBody())).status).toBe(201);
@@ -675,15 +661,13 @@ describe('documents', () => {
     expect(fake.done.status).toBe(422);
     expect(fake.done.body.error.code).toBe('FILE_REJECTED');
 
-    const start = await w
-      .as(w.nurse)
-      .post('/files', {
-        purpose: 'plan_document',
-        studentId: w.kidA.id,
-        filename: 'a.pdf',
-        mimeType: 'application/pdf',
-        sizeBytes: PDF.length,
-      });
+    const start = await w.as(w.nurse).post('/files', {
+      purpose: 'plan_document',
+      studentId: w.kidA.id,
+      filename: 'a.pdf',
+      mimeType: 'application/pdf',
+      sizeBytes: PDF.length,
+    });
     const url = start.body.data.upload.url;
     expect((await api().put(url).set('Content-Type', 'image/png').send(PDF)).status).toBe(400);
     expect(
@@ -733,15 +717,13 @@ describe('documents', () => {
     // A put token cannot be used to read.
     expect((await api().get(url)).status).toBe(403);
 
-    const late = await w
-      .as(w.nurse)
-      .post('/files', {
-        purpose: 'plan_document',
-        studentId: w.kidA.id,
-        filename: 'b.pdf',
-        mimeType: 'application/pdf',
-        sizeBytes: PDF.length,
-      });
+    const late = await w.as(w.nurse).post('/files', {
+      purpose: 'plan_document',
+      studentId: w.kidA.id,
+      filename: 'b.pdf',
+      mimeType: 'application/pdf',
+      sizeBytes: PDF.length,
+    });
     await FileAsset.updateOne(
       { schoolId: w.school._id, _id: late.body.data.file.id },
       { $set: { uploadExpiresAt: new Date(Date.now() - 1000) } },
@@ -749,28 +731,24 @@ describe('documents', () => {
     expect((await w.as(w.nurse).post(`/files/${late.body.data.file.id}/complete`)).status).toBe(410);
     expect(
       (
-        await w
-          .as(w.nurse)
-          .post('/files', {
-            purpose: 'plan_document',
-            studentId: w.kidA.id,
-            filename: 'c.exe',
-            mimeType: 'application/x-msdownload',
-            sizeBytes: 10,
-          })
+        await w.as(w.nurse).post('/files', {
+          purpose: 'plan_document',
+          studentId: w.kidA.id,
+          filename: 'c.exe',
+          mimeType: 'application/x-msdownload',
+          sizeBytes: 10,
+        })
       ).status,
     ).toBe(422);
     expect(
       (
-        await w
-          .as(w.nurse)
-          .post('/files', {
-            purpose: 'plan_document',
-            studentId: w.kidA.id,
-            filename: 'big.pdf',
-            mimeType: 'application/pdf',
-            sizeBytes: 11 * 1024 * 1024,
-          })
+        await w.as(w.nurse).post('/files', {
+          purpose: 'plan_document',
+          studentId: w.kidA.id,
+          filename: 'big.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 11 * 1024 * 1024,
+        })
       ).status,
     ).toBe(422);
   });
@@ -779,13 +757,11 @@ describe('documents', () => {
     const w = await world();
     const doc = await upload(w, w.famA, w.kidA.id);
     expect(doc.done.body.data.status).toBe('ready');
-    const cr = await w
-      .as(w.famA)
-      .post(`/family/students/${w.kidA.id}/change-requests`, {
-        kind: 'add',
-        proposed: { allergenLabel: 'Egg', category: 'food' },
-        documentIds: [doc.id],
-      });
+    const cr = await w.as(w.famA).post(`/family/students/${w.kidA.id}/change-requests`, {
+      kind: 'add',
+      proposed: { allergenLabel: 'Egg', category: 'food' },
+      documentIds: [doc.id],
+    });
     expect(cr.status).toBe(201);
     expect((await w.as(w.famA).post(`/files/${doc.id}/download-url`)).status).toBe(200);
     expect((await w.as(w.nurse).post(`/files/${doc.id}/download-url`)).status).toBe(200);

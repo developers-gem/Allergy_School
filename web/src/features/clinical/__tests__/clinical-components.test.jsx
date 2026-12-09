@@ -106,6 +106,7 @@ describe('FileUploader', () => {
       />,
     );
     const input = /** @type {HTMLInputElement} */ (container.querySelector('input[type=file]'));
+    expect(input).toHaveAccessibleName('Attach a document');
     await userEvent.upload(input, fileOf('a.gif', 'image/gif', 100), { applyAccept: false });
     expect(await screen.findByRole('alert')).toHaveTextContent('Choose a PDF, PNG or JPEG file.');
     expect(upload).not.toHaveBeenCalled();

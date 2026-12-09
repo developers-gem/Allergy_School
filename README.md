@@ -2,7 +2,7 @@
 
 A multi-school platform for managing student food allergies: emergency plans, cafeteria checks, staff training, family communication and incident review. It is being rebuilt from a single-school prototype as a React PWA, a Node.js/Express API on MongoDB, and a Flutter mobile app.
 
-> **Status:** Phase 3 of 10 is complete. The backend covers auth, schools, memberships, roles, invitations, audit, platform onboarding, classes and groups, students and guardian links. The React web app covers sign-in, the app shell, school administration, people, students and the audit log. Allergy records and emergency plans arrive in Phase 4. There is no mobile client yet. See [the roadmap](docs/phase-3/README.md#roadmap).
+> **Status:** Phase 4 of 10 is complete. The backend covers auth, schools, memberships, roles, invitations, audit, platform onboarding, classes and groups, students and guardian links, allergy records with nurse verification, family update requests, signed-URL document uploads and versioned emergency plans. The React web app covers sign-in, the app shell, school administration, people, students (profile, allergies, emergency plan, history), the family child view, the nurse review queue, a plan worklist, a printable plan and the audit log. Cafeteria checks and AI arrive in Phase 5. There is no mobile client yet. See [the roadmap](docs/phase-4/README.md#roadmap).
 
 ## Repository layout
 
@@ -14,6 +14,7 @@ A multi-school platform for managing student food allergies: emergency plans, ca
 | `docs/phase-1/`         | Source audit, architecture, data model, design, security and delivery plan                                                    |
 | `docs/phase-2/`         | Phase 2 report                                                                                                                |
 | `docs/phase-3/`         | Phase 3 report                                                                                                                |
+| `docs/phase-4/`         | Phase 4 report                                                                                                                |
 | `web/`                  | React web app (Vite, React Router, TanStack Query, Tailwind, Radix), component tests and Playwright e2e                       |
 | `docs/api/openapi.json` | Generated OpenAPI 3.1 document (`npm run build`)                                                                              |
 | `mobile/`               | Not created yet (Phase 9)                                                                                                     |
@@ -58,7 +59,9 @@ npm run dev:web
 - API docs (development only): http://localhost:4000/api/docs
 - Captured email (verification, reset, invitations): http://localhost:8025
 
-The seed creates **Maple Grove Demo School (FICTIONAL)**. It has one account per role: `super.admin@`, `school.admin@`, `nurse@`, `teacher@`, `cafeteria@` and `guardian@example.test`, all using `SEED_PASSWORD`. The seed refuses to run when `NODE_ENV=production`.
+The seed creates **Maple Grove Demo School (FICTIONAL)**. It has one account per role: `super.admin@`, `school.admin@`, `nurse@`, `teacher@`, `cafeteria@` and `guardian@example.test`, all using `SEED_PASSWORD`. Student DEMO-0001 (Ada Example) has a verified and an unverified allergy and an approved emergency plan, all clearly fictional. The seed refuses to run when `NODE_ENV=production`.
+
+Uploaded documents go to `server/var/storage` in development (`STORAGE_DRIVER=local`); production requires S3-compatible storage. Plan expiry and review reminders run hourly inside the API, or once with `npm run jobs:plans -w server`.
 
 To create a platform super admin in a real environment (the password comes from the environment, never from an argument):
 

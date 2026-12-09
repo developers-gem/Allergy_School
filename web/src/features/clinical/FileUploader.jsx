@@ -61,6 +61,7 @@ export function FileUploader({
         className="sr-only"
         accept={FILE_MIME_TYPES.join(',')}
         onChange={onChange}
+        aria-label={label}
         aria-describedby={`${id}-hint`}
         tabIndex={-1}
       />

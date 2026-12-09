@@ -30,6 +30,7 @@ async function waitForHealth(url, child) {
 export default async function globalSetup() {
   const replSet = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
   const mailDir = await mkdtemp(join(tmpdir(), 'allergy-school-e2e-mail-'));
+  const storageDir = await mkdtemp(join(tmpdir(), 'allergy-school-e2e-storage-'));
   const env = {
     ...process.env,
     NODE_ENV: 'development',
@@ -39,6 +40,8 @@ export default async function globalSetup() {
     SEED_PASSWORD,
     MAIL_TRANSPORT: 'file',
     MAIL_FILE_DIR: mailDir,
+    STORAGE_DRIVER: 'local',
+    STORAGE_LOCAL_DIR: storageDir,
     WEB_APP_URL: WEB_ORIGIN,
     CORS_ORIGINS: WEB_ORIGIN,
     API_PUBLIC_URL: `http://localhost:${API_PORT}`,
@@ -60,5 +63,6 @@ export default async function globalSetup() {
     api.kill('SIGTERM');
     await replSet.stop();
     await rm(mailDir, { recursive: true, force: true });
+    await rm(storageDir, { recursive: true, force: true });
   };
 }
