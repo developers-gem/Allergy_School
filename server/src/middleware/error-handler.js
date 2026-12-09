@@ -41,6 +41,12 @@ function toApiError(err) {
     return new ApiError(422, 'VALIDATION_FAILED', 'Some fields are invalid.', details);
   }
   if (err instanceof mongoose.Error.CastError) return new ApiError(404, 'NOT_FOUND', 'Not found.');
+  if (err?.name === 'PlanVersionImmutableError')
+    return new ApiError(
+      409,
+      'PLAN_VERSION_LOCKED',
+      'Approved plan versions cannot be changed. Draft a new version.',
+    );
   if (err?.code === 11000)
     return new ApiError(409, 'DUPLICATE', 'A record with these details already exists.');
   return new ApiError(500, 'INTERNAL', 'Something went wrong. Please try again.');

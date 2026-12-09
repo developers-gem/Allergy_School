@@ -1,0 +1,35 @@
+// @ts-check
+import mongoose from 'mongoose';
+import { FILE_MIME_TYPES, FILE_PURPOSES } from '@allergy-school/shared';
+import { createSchema, defineModel } from '../../db/base-schema.js';
+import { tenantScoped } from '../../db/plugins/tenant-scoped.js';
+import { softDelete } from '../../db/plugins/soft-delete.js';
+
+/** Metadata for a stored object. The bytes live in object storage under a random `storageKey`. */
+const fileSchema = createSchema(
+  {
+    ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    purpose: { type: String, enum: FILE_PURPOSES, required: true },
+    studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
+    filename: { type: String, required: true, trim: true, maxlength: 200 },
+    mimeType: { type: String, enum: FILE_MIME_TYPES, required: true },
+    sizeBytes: { type: Number, required: true, min: 1 },
+    sha256: { type: String, default: null },
+    storageKey: { type: String, required: true, immutable: true },
+    status: { type: String, enum: ['pending_upload', 'ready', 'rejected'], default: 'pending_upload' },
+    rejectionReason: { type: String, default: null },
+    /** No malware scanner is integrated yet; files are recorded as not scanned. */
+    scanStatus: { type: String, enum: ['pending', 'clean', 'infected', 'skipped'], default: 'skipped' },
+    sensitivity: { type: String, enum: ['clinical', 'general'], default: 'clinical' },
+    uploadExpiresAt: { type: Date, required: true },
+    completedAt: { type: Date, default: null },
+  },
+  { hidden: ['storageKey', 'deletedBy'] },
+);
+fileSchema.plugin(tenantScoped);
+fileSchema.plugin(softDelete);
+fileSchema.index({ storageKey: 1 }, { unique: true });
+fileSchema.index({ schoolId: 1, studentId: 1, createdAt: -1 });
+fileSchema.index({ status: 1, uploadExpiresAt: 1 });
+
+export const FileAsset = defineModel('FileAsset', fileSchema);

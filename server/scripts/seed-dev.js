@@ -14,6 +14,17 @@ import { hashPassword } from '../src/modules/auth/password.service.js';
 import { Classroom, Department, StudentGroup } from '../src/modules/structure/structure.models.js';
 import { Student } from '../src/modules/students/student.model.js';
 import { StudentGuardian } from '../src/modules/students/student-guardian.model.js';
+import { allergyRecordInputSchema, planApprovalSchema, planDraftInputSchema } from '@allergy-school/shared';
+import { AllergyRecord } from '../src/modules/allergies/allergy-record.model.js';
+import { EmergencyPlan } from '../src/modules/emergency-plans/plan.model.js';
+import { createAllergy, verifyAllergy } from '../src/modules/allergies/allergies.service.js';
+import {
+  addDays,
+  approveVersion,
+  createDraft,
+  localDate,
+  submitVersion,
+} from '../src/modules/emergency-plans/plans.service.js';
 
 const e = env();
 if (!e.SEED_PASSWORD || e.SEED_PASSWORD.length < PASSWORD_MIN_LENGTH) {
@@ -83,7 +94,7 @@ try {
     console.log(`  ${p.key.padEnd(13)} ${email}`);
   }
 
-  // School structure and clearly fictional students (no allergy or medical data until Phase 4).
+  // School structure and clearly fictional students .
   const upsert = async (Model, filter, doc) =>
     (await Model.findOne({ schoolId: school._id, ...filter })) ??
     (await Model.create({ schoolId: school._id, ...filter, ...doc }));
@@ -162,6 +173,112 @@ try {
       verifiedAt: new Date(),
     });
   }
+  // Fictional clinical data for DEMO-0001 only: one verified allergy, one approved plan and one
+  // allergy left unverified (so staff can see the review state; teachers and guardians cannot).
+  // This is placeholder content for trying the app, not medical guidance.
+  const ada = students[0];
+  const nurseId = users.nurse._id;
+  if (!(await AllergyRecord.exists({ schoolId: school._id, studentId: ada._id }))) {
+    const peanut = await createAllergy({
+      schoolId: school._id,
+      studentId: ada._id,
+      actorId: nurseId,
+      req: undefined,
+      body: allergyRecordInputSchema.parse({
+        allergenLabel: 'Peanut',
+        category: 'food',
+        recordedSeverity: { asRecorded: 'As written on the (fictional) physician form', level: 'severe' },
+        documentedSymptoms: 'FICTIONAL EXAMPLE: hives, lip swelling',
+        avoidanceInstructions: 'FICTIONAL EXAMPLE: peanut-free table; check labels',
+        source: 'physician_form',
+      }),
+    });
+    await verifyAllergy({
+      schoolId: school._id,
+      studentId: ada._id,
+      recordId: peanut._id,
+      decision: 'verified',
+      note: 'Seeded demo record',
+      actorId: nurseId,
+      req: undefined,
+    });
+    await createAllergy({
+      schoolId: school._id,
+      studentId: ada._id,
+      actorId: nurseId,
+      req: undefined,
+      body: allergyRecordInputSchema.parse({
+        allergenLabel: 'Sesame',
+        category: 'food',
+        documentedSymptoms: 'FICTIONAL EXAMPLE: reported by family, awaiting form',
+        source: 'parent_report',
+      }),
+    });
+  }
+  if (!(await EmergencyPlan.exists({ schoolId: school._id, studentId: ada._id }))) {
+    const draft = await createDraft({
+      schoolId: school._id,
+      studentId: ada._id,
+      actorId: nurseId,
+      req: undefined,
+      body: planDraftInputSchema.parse({
+        changeSummary: 'Seeded demo plan',
+        content: {
+          sections: [
+            {
+              key: 'warning_signs',
+              title: 'Warning signs',
+              paragraphs: [
+                { text: 'FICTIONAL EXAMPLE: hives, swelling of lips or face.' },
+                { text: 'FICTIONAL EXAMPLE: coughing, wheezing or trouble breathing.' },
+              ],
+            },
+            {
+              key: 'response_steps',
+              title: 'What to do',
+              paragraphs: [
+                { text: 'FICTIONAL EXAMPLE: follow the prescriber’s written instructions.' },
+                { text: 'FICTIONAL EXAMPLE: call emergency services, then the family and the nurse.' },
+              ],
+            },
+            {
+              key: 'medication_location',
+              title: 'Where medication is kept',
+              paragraphs: [{ text: 'FICTIONAL EXAMPLE: nurse office, labelled box.' }],
+            },
+          ],
+        },
+      }),
+    });
+    await submitVersion({
+      schoolId: school._id,
+      studentId: ada._id,
+      versionId: draft.id,
+      actorId: nurseId,
+      req: undefined,
+    });
+    const today = localDate(school.timezone);
+    await approveVersion({
+      tenant: { schoolId: school._id, school },
+      studentId: ada._id,
+      versionId: draft.id,
+      actorId: nurseId,
+      req: undefined,
+      body: planApprovalSchema.parse({
+        approvingAuthority: {
+          name: 'Dr. Example (FICTIONAL)',
+          credential: 'MD',
+          organization: 'Sample Clinic',
+        },
+        approvalDate: today,
+        reviewDate: addDays(today, 365),
+        attestation: true,
+      }),
+    });
+  }
+  console.log(
+    '  clinical      DEMO-0001: 1 verified + 1 unverified allergy, 1 approved plan (all fictional)',
+  );
   console.log('  structure     1 department, 2 classrooms, 1 group; 4 fictional students; teacher → Room 21');
   console.log(`Seeded "${school.name}" (${school.id}). All accounts use SEED_PASSWORD.`);
 } finally {

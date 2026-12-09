@@ -37,3 +37,61 @@ export const GUARDIAN_RELATIONSHIPS = [
 ];
 /** Grade labels used across the product (K-12; PK for pre-kindergarten). */
 export const GRADES = ['PK', 'K', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+
+// ---- Allergies --------------------------------------------------------------------------------
+export const ALLERGY_CATEGORIES = ['food', 'medication', 'insect', 'latex', 'environmental', 'other'];
+/**
+ * Severity exactly as written in the source document, chosen by a person. The product never computes,
+ * infers or suggests a severity.
+ */
+export const RECORDED_SEVERITY_LEVELS = ['unspecified', 'mild', 'moderate', 'severe'];
+export const ALLERGY_SOURCES = ['physician_form', 'parent_report', 'school_nurse', 'other'];
+export const ALLERGY_VERIFICATION_STATUSES = ['unverified', 'pending_review', 'verified', 'rejected'];
+/** Suggested allergen names for pickers. Any other name can be entered. */
+export const COMMON_ALLERGENS = [
+  'Peanut',
+  'Tree nuts',
+  'Milk',
+  'Egg',
+  'Wheat',
+  'Soy',
+  'Fish',
+  'Shellfish',
+  'Sesame',
+];
+export const CHANGE_REQUEST_KINDS = ['add', 'update', 'remove'];
+export const CHANGE_REQUEST_STATUSES = ['submitted', 'applied', 'declined', 'withdrawn'];
+
+// ---- Emergency plans --------------------------------------------------------------------------
+export const PLAN_STATUSES = ['none', 'draft', 'approved', 'expired'];
+export const PLAN_VERSION_STATUSES = ['draft', 'submitted', 'approved', 'superseded', 'expired', 'rejected'];
+/** Version statuses whose content can never change again. */
+export const PLAN_LOCKED_STATUSES = ['approved', 'superseded', 'expired', 'rejected'];
+export const PLAN_SECTION_KEYS = [
+  'warning_signs',
+  'response_steps',
+  'medication',
+  'medication_location',
+  'contacts',
+  'other',
+];
+/** Days before the review date when nurses are reminded. */
+export const PLAN_REVIEW_REMINDER_DAYS = 30;
+
+// ---- Files ------------------------------------------------------------------------------------
+export const FILE_PURPOSES = ['allergy_document', 'plan_document'];
+export const FILE_MIME_TYPES = ['application/pdf', 'image/png', 'image/jpeg'];
+export const FILE_MAX_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Normalized allergen key used for matching ("Tree nuts" → "tree_nuts").
+ * @param {string} label
+ */
+export function allergenKey(label) {
+  return String(label)
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 80);
+}

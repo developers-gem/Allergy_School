@@ -1,4 +1,5 @@
 // @ts-check
+import { resolvePermissions } from '@allergy-school/shared';
 import { withTransaction } from '../../db/connection.js';
 import { ApiError, errors } from '../../utils/api-error.js';
 import { containsRegex, pageMeta } from '../../utils/pagination.js';
@@ -7,6 +8,7 @@ import { User } from '../users/user.model.js';
 import { assertAdminRemains, assertValidRoles } from '../roles/roles.service.js';
 import { Classroom, Department, StudentGroup, assertAllInSchool } from '../structure/structure.models.js';
 import { SchoolMembership } from './membership.model.js';
+import { Role } from '../roles/role.model.js';
 
 /** @param {any} m @param {any} [u] */
 export function memberView(m, u) {
@@ -144,4 +146,25 @@ export async function setMemberStatus({ schoolId, membershipId, active, actor })
     return m.toObject();
   });
   return memberView(view, await User.findById(view.userId).lean());
+}
+
+/**
+ * Active members of a school who hold a permission (system or custom roles, with overrides applied).
+ * Used to address operational notifications (e.g. "updates are waiting for review").
+ * @param {any} schoolId @param {string} permission
+ * @returns {Promise<{ userId: string, email: string }[]>}
+ */
+export async function membersWithPermission(schoolId, permission) {
+  const members = await SchoolMembership.find({ schoolId, status: 'active' }).lean();
+  const customKeys = [...new Set(members.flatMap((m) => m.roles.filter((r) => r.startsWith('custom_'))))];
+  const custom = customKeys.length
+    ? Object.fromEntries(
+        (await Role.find({ schoolId, key: { $in: customKeys } }).lean()).map((r) => [r.key, r.permissions]),
+      )
+    : {};
+  const holders = members.filter((m) =>
+    resolvePermissions(m.roles, m.permissionOverrides, custom).has(permission),
+  );
+  const users = await User.find({ _id: { $in: holders.map((m) => m.userId) }, status: 'active' }).lean();
+  return users.map((u) => ({ userId: String(u._id), email: u.email }));
 }

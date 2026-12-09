@@ -45,9 +45,24 @@ const schema = z.object({
   /** smtp (default) or file: write each email as JSON into MAIL_FILE_DIR (development and e2e only). */
   MAIL_TRANSPORT: z.enum(['smtp', 'file']).default('smtp'),
   MAIL_FILE_DIR: z.string().default('var/mail'),
+  /** local: files on disk, served through HMAC-signed API URLs (development/test only). s3: S3 or MinIO. */
+  STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
+  STORAGE_LOCAL_DIR: z.string().default('var/storage'),
+  /** Signs local storage URLs. Generated per process when empty (URLs then die with the process). */
+  STORAGE_SIGNING_SECRET: z.string().optional().default(''),
+  S3_ENDPOINT: z.string().optional().default(''),
+  S3_REGION: z.string().default('us-east-1'),
+  S3_BUCKET: z.string().optional().default(''),
+  S3_ACCESS_KEY_ID: z.string().optional().default(''),
+  S3_SECRET_ACCESS_KEY: z.string().optional().default(''),
+  S3_FORCE_PATH_STYLE: bool,
+  UPLOAD_URL_TTL_SECONDS: int(600),
+  DOWNLOAD_URL_TTL_SECONDS: int(60),
+  /** Hourly plan expiry and review reminders inside the API process. */
+  PLAN_JOBS_ENABLED: z.enum(['true', 'false', '']).optional(),
 });
 
-/** @typedef {z.infer<typeof schema> & { isProduction: boolean, isTest: boolean, corsOrigins: string[], apiDocsEnabled: boolean }} Env */
+/** @typedef {z.infer<typeof schema> & { isProduction: boolean, isTest: boolean, corsOrigins: string[], apiDocsEnabled: boolean, planJobsEnabled: boolean }} Env */
 
 /**
  * Parse and validate process.env. Fails fast at boot with the names (never values) of invalid variables.
@@ -67,6 +82,9 @@ export function loadEnv(source = process.env) {
     if (!env.JWT_PRIVATE_KEY || !env.JWT_PUBLIC_KEY) missing.push('JWT_PRIVATE_KEY/JWT_PUBLIC_KEY');
     if (!env.COOKIE_SECURE) missing.push('COOKIE_SECURE=true');
     if (env.MAIL_TRANSPORT !== 'smtp') missing.push('MAIL_TRANSPORT=smtp');
+    if (env.STORAGE_DRIVER !== 's3') missing.push('STORAGE_DRIVER=s3');
+    if (env.STORAGE_DRIVER === 's3' && (!env.S3_BUCKET || !env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY))
+      missing.push('S3_BUCKET/S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY');
     if (missing.length) throw new Error(`Production configuration incomplete: ${missing.join(', ')}`);
   }
   return {
@@ -77,6 +95,7 @@ export function loadEnv(source = process.env) {
       .map((s) => s.trim())
       .filter(Boolean),
     apiDocsEnabled: env.ENABLE_API_DOCS ? env.ENABLE_API_DOCS === 'true' : !isProduction,
+    planJobsEnabled: env.PLAN_JOBS_ENABLED ? env.PLAN_JOBS_ENABLED === 'true' : env.NODE_ENV !== 'test',
   };
 }
 

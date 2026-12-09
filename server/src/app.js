@@ -24,6 +24,10 @@ import { registerAuditRoutes } from './modules/audit/audit.routes.js';
 import { registerPlatformRoutes } from './modules/platform/platform.routes.js';
 import { registerStructureRoutes } from './modules/structure/structure.routes.js';
 import { registerStudentRoutes } from './modules/students/students.routes.js';
+import { registerStudentRecordRoutes } from './modules/students/record.routes.js';
+import { registerAllergyRoutes } from './modules/allergies/allergies.routes.js';
+import { registerPlanRoutes } from './modules/emergency-plans/plans.routes.js';
+import { registerFileRoutes, registerLocalStorageRoutes } from './modules/files/files.routes.js';
 
 /**
  * @param {{ authPerMinute?: number, generalPerMinute?: number }} [options]
@@ -90,6 +94,11 @@ export function createApp(options = {}) {
   registerAuditRoutes(route);
   registerStructureRoutes(route);
   registerStudentRoutes(route);
+  registerStudentRecordRoutes(route);
+  registerAllergyRoutes(route);
+  registerPlanRoutes(route);
+  registerFileRoutes(route);
+  if (e.STORAGE_DRIVER === 'local') registerLocalStorageRoutes(app);
   app.use('/api/v1', router);
 
   const openapi = buildOpenApiDocument(registry);

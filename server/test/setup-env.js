@@ -5,6 +5,10 @@ process.env.NODE_ENV = 'test';
 process.env.MONGODB_URI = process.env.TEST_MONGODB_URI ?? 'mongodb://127.0.0.1:27017/allergy_school_test';
 process.env.WEB_APP_URL ??= 'http://localhost:5173';
 process.env.CORS_ORIGINS ??= 'http://localhost:5173';
+process.env.STORAGE_DRIVER = 'local';
+process.env.STORAGE_LOCAL_DIR ??= (await import('node:fs')).mkdtempSync(
+  `${(await import('node:os')).tmpdir()}/allergy-school-test-storage-`,
+);
 
 const { resetEnvCache } = await import('../src/config/env.js');
 resetEnvCache();

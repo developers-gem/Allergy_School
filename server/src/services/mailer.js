@@ -110,6 +110,36 @@ export const emails = {
         'Your Allergy School password was changed and other sessions were signed out. If this was not you, reset your password and contact your school administrator.',
       ],
     }),
+  /** Deliberately generic: no student, allergen or family details. */
+  reviewWaiting: (to, schoolName, url) =>
+    sendMail({
+      to,
+      subject: 'An update is waiting for review',
+      heading: 'An update is waiting for review',
+      paragraphs: [`A family at ${schoolName} submitted an allergy update. Sign in to review it.`],
+      action: { label: 'Open the review queue', url },
+    }),
+  changeRequestDecided: (to, schoolName, url) =>
+    sendMail({
+      to,
+      subject: 'Your update was reviewed',
+      heading: 'Your update was reviewed',
+      paragraphs: [
+        `The school nurse at ${schoolName} reviewed an update you sent. Sign in to see the result.`,
+      ],
+      action: { label: 'Open Allergy School', url },
+    }),
+  plansDueForReview: (to, schoolName, dueCount, expiredCount, url) =>
+    sendMail({
+      to,
+      subject: 'Emergency plans need review',
+      heading: 'Emergency plans need review',
+      paragraphs: [
+        `${schoolName}: ${dueCount} emergency plan(s) reach their review date within 30 days and ${expiredCount} have passed it.`,
+        'Sign in to see which plans need attention.',
+      ],
+      action: { label: 'Open plan reviews', url },
+    }),
   sessionAlert: (to) =>
     sendMail({
       to,
