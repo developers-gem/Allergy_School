@@ -57,8 +57,15 @@ describe('schoolNav', () => {
         'Roles & permissions',
         'Settings',
         'Audit log',
+        'Family updates',
+        'Emergency plans',
       ]),
     );
+  });
+  it('shows the review queue and plan worklist only to clinical staff', () => {
+    const nurse = new Set(['student.read', 'school.read', 'allergy.verify', 'plan.draft']);
+    const nav = schoolNav('/s/1', (...p) => p.every((x) => nurse.has(x)), ['nurse']);
+    expect(labels(nav)).toEqual(expect.arrayContaining(['Family updates', 'Emergency plans']));
   });
   it('gives family-only accounts a single children page', () => {
     const nav = schoolNav('/s/1', () => false, ['guardian']);

@@ -12,6 +12,7 @@ import { paged, schoolParams } from '../../http/route.js';
 import { objectIdSchema } from '../../utils/object-id.js';
 import { pageMeta, paginationQuery } from '../../utils/pagination.js';
 import { loadStudentForFamily, loadStudentForStaff } from '../students/clinical.policy.js';
+import { errors } from '../../utils/api-error.js';
 import * as allergies from './allergies.service.js';
 
 const studentParams = schoolParams.extend({ studentId: objectIdSchema }).strict();
@@ -76,11 +77,17 @@ export function registerAllergyRoutes(route) {
     summary: 'Edit an allergy record (a verified record returns to review)',
     handler: async ({ tenant, auth, params, body, req }) => {
       const { student } = await loadStudentForStaff(tenant, params.studentId);
+      const { keepVerified = false, ...patch } = body;
+      if (keepVerified && !tenant.permissions.has('allergy.verify'))
+        throw errors.forbidden('Only staff who can verify allergies can keep a record verified.');
+      if (!Object.keys(patch).length)
+        throw errors.validation([{ location: 'body', path: '', message: 'Change at least one field.' }]);
       const r = await allergies.updateAllergy({
         schoolId: tenant.schoolId,
         studentId: student._id,
         recordId: params.recordId,
-        patch: body,
+        patch,
+        keepVerified,
         actorId: auth.userId,
         req,
       });

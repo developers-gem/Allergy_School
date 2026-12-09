@@ -2,6 +2,8 @@
 import {
   Building2,
   ClipboardList,
+  FileHeart,
+  Inbox,
   GraduationCap,
   Home,
   KeyRound,
@@ -32,6 +34,12 @@ export function schoolNav(base, can, roles) {
       items: [
         { to: base, label: 'Overview', icon: LayoutDashboard, end: true },
         can('student.read') && { to: `${base}/students`, label: 'Students', icon: GraduationCap },
+        can('allergy.verify') && { to: `${base}/reviews`, label: 'Family updates', icon: Inbox },
+        can('student.read', 'plan.draft') && {
+          to: `${base}/plans`,
+          label: 'Emergency plans',
+          icon: FileHeart,
+        },
       ],
     },
     {

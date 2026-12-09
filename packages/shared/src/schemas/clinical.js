@@ -48,7 +48,11 @@ export const allergyRecordInputSchema = z
   .strict();
 
 export const allergyRecordPatchSchema = z
-  .object(allergyFields)
+  .object({
+    ...allergyFields,
+    /** A verifier confirms the edit matches the verified source, so the record stays verified. */
+    keepVerified: z.boolean(),
+  })
   .partial()
   .strict()
   .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');

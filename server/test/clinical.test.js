@@ -172,12 +172,18 @@ describe('allergy records', () => {
       previous: { avoidanceInstructions: 'No peanut products; check labels' },
     });
 
+    // A verifier can confirm an edit matches the verified source; a flag alone is not an edit.
+    await w.as(w.nurse).post(`/students/${w.kidA.id}/allergies/${rec.id}/verification`, { decision: 'verified' });
+    const kept = await w.as(w.nurse).patch(`/students/${w.kidA.id}/allergies/${rec.id}`, { exposureNotes: 'Typo fixed', keepVerified: true });
+    expect(kept.body.data.verificationStatus).toBe('verified');
+    expect((await w.as(w.nurse).patch(`/students/${w.kidA.id}/allergies/${rec.id}`, { keepVerified: true })).status).toBe(422);
+
     const entries = await AuditLog.find({ 'entity.type': 'AllergyRecord' }).lean();
     expect(entries.map((e) => e.action)).toEqual(
       expect.arrayContaining(['allergy.created', 'allergy.verified', 'allergy.updated']),
     );
-    expect(JSON.stringify(entries)).not.toMatch(/Peanut|Hives|epinephrine|peanut-free/i);
-    expect(entries.find((e) => e.action === 'allergy.updated').changes).toEqual(['avoidanceInstructions']);
+    expect(JSON.stringify(entries)).not.toMatch(/Peanut|Hives|epinephrine|peanut-free|Typo/i);
+    expect(entries.filter((e) => e.action === 'allergy.updated').map((e) => e.changes)).toEqual(expect.arrayContaining([['avoidanceInstructions'], ['exposureNotes']]));
   });
 
   it('never computes severity: the level is stored exactly as entered, and defaults to unspecified', async () => {

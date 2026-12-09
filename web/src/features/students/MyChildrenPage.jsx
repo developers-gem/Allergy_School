@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import { Baby } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { gradeLabel, humanize, personName } from '../../lib/format.js';
@@ -15,7 +17,7 @@ import {
 
 /** Guardian view: children linked to the signed-in user in this school (from /me/children). */
 export function MyChildrenPage() {
-  const { school } = useSchool();
+  const { school, base } = useSchool();
   const children = useQuery({ queryKey: ['me', 'children'], queryFn: () => api('/me/children') });
   return (
     <>
@@ -37,15 +39,18 @@ export function MyChildrenPage() {
               {d
                 .filter((c) => c.schoolId === school.id)
                 .map((c) => (
-                  <li key={c.linkId} className="flex items-center gap-4 px-5 py-4">
+                  <li key={c.linkId} className="relative flex items-center gap-4 px-5 py-4 hover:bg-canvas">
                     <Avatar person={c.student} />
                     <div className="flex flex-1 flex-col">
-                      <span className="font-medium">
+                      <Link
+                        to={`${base}/children/${c.student.id}`}
+                        className="font-medium text-navy-800 underline-offset-2 after:absolute after:inset-0 hover:underline"
+                      >
                         {personName(c.student)}
                         {c.student.preferredName ? (
                           <span className="text-text-muted"> (“{c.student.preferredName}”)</span>
                         ) : null}
-                      </span>
+                      </Link>
                       <span className="text-body-sm text-text-muted">
                         {gradeLabel(c.student.grade)} · You are listed as{' '}
                         {humanize(c.relationship).toLowerCase()}
@@ -53,6 +58,7 @@ export function MyChildrenPage() {
                     </div>
                     {c.isPrimary ? <Tag tone="navy">Primary contact</Tag> : null}
                     <StatusChip status={c.student.enrollmentStatus} />
+                    <ChevronRight aria-hidden="true" className="size-4 text-text-subtle" />
                   </li>
                 ))}
             </ul>
@@ -60,8 +66,8 @@ export function MyChildrenPage() {
         </QueryState>
       </Panel>
       <p className="text-body-sm text-text-muted">
-        Allergy details, emergency plans and update requests for your children will appear here in an upcoming
-        release.
+        Choose a child to see their verified allergies and approved emergency plan, or to send an update to
+        the school nurse.
       </p>
     </>
   );

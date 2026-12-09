@@ -17,6 +17,11 @@ import {
 const ENTITY_TYPES = [
   'Student',
   'StudentGuardian',
+  'AllergyRecord',
+  'AllergyChangeRequest',
+  'EmergencyPlan',
+  'EmergencyPlanVersion',
+  'FileAsset',
   'SchoolMembership',
   'Invitation',
   'Role',

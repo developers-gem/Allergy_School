@@ -102,3 +102,17 @@
 .animate-fade-in {
   animation: fade-in 150ms ease-out;
 }
+
+/* Print: only the page content, black on white, no shadows or sticky chrome. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .sticky {
+    position: static !important;
+  }
+}

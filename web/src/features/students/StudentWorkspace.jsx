@@ -30,10 +30,13 @@ import {
 } from '../../components/ui/index.js';
 import { useStructure } from '../people/hooks.js';
 import { StudentFormDrawer } from './StudentForm.jsx';
+import { AllergiesTab } from '../clinical/AllergiesTab.jsx';
+import { PlanTab } from '../clinical/PlanTab.jsx';
+import { HistoryTab } from '../clinical/HistoryTab.jsx';
 
 /**
- * Student workspace (spec §8.4): sticky identity header plus route tabs. Only tabs for features that
- * exist are shown; allergy profile, emergency plan and history tabs arrive with their phases.
+ * Student workspace (spec §8.4): sticky identity header plus route tabs. Tabs are shown only to people
+ * whose permissions allow the matching API calls; the server enforces the same rules.
  */
 export function StudentWorkspace() {
   const { studentId = '' } = useParams();
@@ -77,6 +80,8 @@ export function StudentWorkspace() {
   }
   const s = student.data;
   const wbase = `${base}/students/${s.id}`;
+  const clinical = can('allergy.write') || can('plan.draft');
+  const showPlan = clinical || can('plan.read');
   return (
     <>
       <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-3 border-b border-border bg-canvas/95 px-4 pt-1 backdrop-blur md:-mx-8 md:px-8">
@@ -104,16 +109,18 @@ export function StudentWorkspace() {
           label="Student sections"
           tabs={[
             { to: wbase, label: 'Profile', end: true },
+            { to: `${wbase}/allergies`, label: 'Allergies' },
+            showPlan && { to: `${wbase}/plan`, label: 'Emergency plan' },
             { to: `${wbase}/family`, label: 'Family' },
-          ]}
+            clinical && { to: `${wbase}/history`, label: 'History' },
+          ].filter(Boolean)}
         />
       </div>
-      <InlineAlert tone="info" title="Allergy records are not available yet">
-        Allergy profiles and emergency plans are added in an upcoming release. Until then, follow your
-        school’s existing paper process.
-      </InlineAlert>
       <Routes>
         <Route index element={<ProfileTab student={s} />} />
+        <Route path="allergies" element={<AllergiesTab student={s} />} />
+        {showPlan ? <Route path="plan" element={<PlanTab student={s} />} /> : null}
+        {clinical ? <Route path="history" element={<HistoryTab student={s} />} /> : null}
         <Route path="family" element={<FamilyTab student={s} canEdit={can('student.write')} />} />
         <Route path="*" element={<Navigate to={wbase} replace />} />
       </Routes>

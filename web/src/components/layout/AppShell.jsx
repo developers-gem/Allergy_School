@@ -59,7 +59,7 @@ export function AppShell({ nav, currentSchool, children, commands = [], studentS
       >
         Skip to main content
       </a>
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-navy-950 px-3 text-white lg:px-4">
+      <header className="sticky top-0 z-30 flex h-14 print:hidden items-center gap-3 bg-navy-950 px-3 text-white lg:px-4">
         <IconButton
           label="Open navigation"
           icon={MenuIcon}
@@ -92,7 +92,7 @@ export function AppShell({ nav, currentSchool, children, commands = [], studentS
         <nav
           aria-label="Main"
           className={cx(
-            'fixed inset-y-14 left-0 z-20 flex flex-col border-r border-border bg-surface transition-[width] duration-150 lg:sticky lg:top-14 lg:h-[calc(100dvh-56px)]',
+            'fixed inset-y-14 left-0 z-20 flex flex-col border-r print:hidden border-border bg-surface transition-[width] duration-150 lg:sticky lg:top-14 lg:h-[calc(100dvh-56px)]',
             collapsed ? 'lg:w-16' : 'lg:w-62',
             mobileOpen ? 'w-62' : 'w-0 overflow-hidden lg:overflow-visible',
           )}
@@ -145,7 +145,7 @@ export function AppShell({ nav, currentSchool, children, commands = [], studentS
             {!collapsed ? 'Collapse' : null}
           </button>
         </nav>
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 lg:px-8">
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 lg:px-8 print:p-0">
           <div className="mx-auto flex max-w-7xl flex-col gap-6">{children}</div>
         </main>
       </div>

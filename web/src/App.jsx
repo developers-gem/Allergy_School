@@ -26,6 +26,10 @@ import { StudentsPage } from './features/students/StudentsPage.jsx';
 import { StudentWorkspace } from './features/students/StudentWorkspace.jsx';
 import { MyChildrenPage } from './features/students/MyChildrenPage.jsx';
 import { AuditPage } from './features/audit/AuditPage.jsx';
+import { ChildDetailPage } from './features/clinical/ChildDetailPage.jsx';
+import { ReviewQueuePage } from './features/clinical/ReviewQueuePage.jsx';
+import { PlansWorklistPage } from './features/clinical/PlansWorklistPage.jsx';
+import { PrintPlanPage } from './features/clinical/PrintPlanPage.jsx';
 
 export function createQueryClient() {
   return new QueryClient({
@@ -77,6 +81,10 @@ export function AppRoutes() {
         <Route path="/s/:schoolId" element={<SchoolLayout />}>
           <Route index element={<OverviewPage />} />
           <Route path="children" element={<MyChildrenPage />} />
+          <Route path="children/:studentId" element={<ChildDetailPage />} />
+          <Route path="reviews" element={<ReviewQueuePage />} />
+          <Route path="plans" element={<PlansWorklistPage />} />
+          <Route path="students/:studentId/plan/print" element={<PrintPlanPage />} />
           <Route path="students" element={<StudentsPage />} />
           <Route path="students/:studentId/*" element={<StudentWorkspace />} />
           <Route path="staff" element={<StaffPage />} />
