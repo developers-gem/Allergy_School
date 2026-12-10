@@ -1,7 +1,8 @@
 // @ts-check
 import mongoose from 'mongoose';
 import { logger } from '../utils/logger.js';
-
+import dns from "dns"
+dns.setServers(["1.1.1.1", "8.8.8.8"])
 mongoose.set('strictQuery', true);
 // Never auto-build indexes in production at connection time; `syncIndexes` runs in deploy/migrate steps.
 mongoose.set('autoIndex', process.env.NODE_ENV !== 'production');

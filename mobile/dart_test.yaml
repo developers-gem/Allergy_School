@@ -1,4 +1,0 @@
-tags:
-  integration:
-    # Needs the seeded API (server/scripts/e2e-api.js) and E2E_API_URL.
-    timeout: 2x

@@ -11,6 +11,9 @@ import { scheduleAnalyticsMaintenance } from './modules/analytics/activity.servi
 import { scheduleTaskMaintenance } from './modules/tasks/tasks.service.js';
 import { scheduleGuideMaintenance } from './modules/guidance/guides.service.js';
 
+import dns from "dns"
+dns.setServers(["1.1.1.1", "8.8.8.8"])
+
 async function main() {
   const e = env();
   await connectDatabase(e.MONGODB_URI);
@@ -19,13 +22,13 @@ async function main() {
   // Background jobs (plan expiry and reminders; training, drill, task and guide reminders; activity aggregation) share the PLAN_JOBS_ENABLED switch.
   const stops = e.planJobsEnabled
     ? [
-        schedulePlanMaintenance(),
-        scheduleTrainingMaintenance(),
-        scheduleDrillMaintenance(),
-        scheduleAnalyticsMaintenance(),
-        scheduleTaskMaintenance(),
-        scheduleGuideMaintenance(),
-      ]
+      schedulePlanMaintenance(),
+      scheduleTrainingMaintenance(),
+      scheduleDrillMaintenance(),
+      scheduleAnalyticsMaintenance(),
+      scheduleTaskMaintenance(),
+      scheduleGuideMaintenance(),
+    ]
     : [];
   const stopJobs = () => stops.forEach((stop) => stop());
   const server = app.listen(e.PORT, () => logger.info({ port: e.PORT }, 'Allergy School API listening'));
