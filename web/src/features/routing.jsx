@@ -24,6 +24,17 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
+/**
+ * "/" for everyone: signed-out visitors see the public home page; signed-in users go to their school.
+ * @param {{ landing: any }} props the public page (passed in so it can load lazily)
+ */
+export function RootRoute({ landing }) {
+  const { status } = useAuth();
+  if (status === 'loading') return <FullPageLoading label="Restoring your session" />;
+  if (status === 'signedOut') return landing;
+  return <HomeRedirect />;
+}
+
 /** Land on the right home: the first school, or platform administration for super admins. */
 export function HomeRedirect() {
   const { user, signOut } = useAuth();

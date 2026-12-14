@@ -5,7 +5,7 @@ import { ApiError } from './lib/api.js';
 import { AuthProvider } from './lib/auth.jsx';
 import { ToastProvider } from './components/ui/index.js';
 import { AppStatus } from './components/AppStatus.jsx';
-import { FullPageLoading, RequireAuth, HomeRedirect, NotFoundPage } from './features/routing.jsx';
+import { FullPageLoading, RequireAuth, RootRoute, NotFoundPage } from './features/routing.jsx';
 import { LoginPage } from './features/auth/LoginPage.jsx';
 import { SchoolLayout } from './features/school/SchoolLayout.jsx';
 import { EmergencyPage } from './features/incidents/EmergencyPage.jsx';
@@ -23,6 +23,9 @@ const VerifyEmailPage = lazy(() =>
 );
 const AcceptInvitationPage = lazy(() =>
   import('./features/auth/AcceptInvitationPage.jsx').then((m) => ({ default: m.AcceptInvitationPage })),
+);
+const LandingPage = lazy(() =>
+  import('./features/public/LandingPage.jsx').then((m) => ({ default: m.LandingPage })),
 );
 const AccountPage = lazy(() =>
   import('./features/account/AccountPage.jsx').then((m) => ({ default: m.AccountPage })),
@@ -209,8 +212,8 @@ export function AppRoutes() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/invite/:token" element={<AcceptInvitationPage />} />
+        <Route path="/" element={<RootRoute landing={<LandingPage />} />} />
         <Route element={<RequireAuth />}>
-          <Route path="/" element={<HomeRedirect />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/platform" element={<PlatformLayout />}>
             <Route index element={<PlatformSchoolsPage />} />

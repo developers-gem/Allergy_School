@@ -1,6 +1,4 @@
 // @ts-check
-
-
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -57,7 +55,7 @@ export function createApp(options = {}) {
   app.use(
     pinoHttp({
       logger,
-      genReqId: (req) => /** @type {any} */(req).id,
+      genReqId: (req) => /** @type {any} */ (req).id,
       // Bodies are never logged; headers are redacted by the logger config.
       serializers: {
         req: (req) => ({ id: req.id, method: req.method, url: req.url }),
